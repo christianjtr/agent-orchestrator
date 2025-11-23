@@ -1,20 +1,21 @@
 {
-	"editor.defaultFormatter": "biomejs.biome",
+	"editor.defaultFormatter": "Vue.volar",
 	"editor.formatOnSave": true,
 	"editor.codeActionsOnSave": {
-		"source.organizeImports.biome": "explicit",
-		"source.fixAll.biome": "explicit",
-		"source.fixAll.stylelint": "explicit"
+		"source.fixAll.stylelint": "explicit",
+		"source.fixAll.biome": "explicit"
 	},
 	"files.associations": {
   		"*.css": "tailwindcss"
 	},
-	"vue.format.script.initialIndent": true,
-	"[vue]": {
-    	"editor.defaultFormatter": "Vue.volar"
+	"[typescript]": {
+    	"editor.defaultFormatter": "biomejs.biome"
   	},
 	"[css]": {
         "editor.defaultFormatter": "esbenp.prettier-vscode"
     },
-	"css.validate": false
+	"css.validate": false,
+	"vue.format.script.initialIndent": true,
+	"vue.format.style.initialIndent": true,
+    "vue.format.template.initialIndent": true,
 }
