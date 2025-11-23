@@ -1,23 +1,41 @@
 {
-  "name": "agent-orchestrator",
-  "private": true,
-  "version": "0.0.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vue-tsc -b && vite build",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "vue": "^3.5.24"
-  },
-  "devDependencies": {
-    "@types/node": "^24.10.1",
-    "@vitejs/plugin-vue": "^6.0.1",
-    "@vue/tsconfig": "^0.8.1",
-    "typescript": "~5.9.3",
-    "vite": "^7.2.4",
-    "vite-plugin-vue-devtools": "^8.0.5",
-    "vue-tsc": "^3.1.4"
-  }
+    "name": "agent-orchestrator",
+    "private": true,
+    "version": "1.0.0",
+    "type": "module",
+    "author": "Christian José Torrealba Rondón",
+    "description": "Dashboard to monitor AI Agents in real-time (Example)",
+    "scripts": {
+        "dev": "vite",
+        "build": "vue-tsc -b && vite build",
+        "preview": "vite preview",
+        "format": "biome format --write ./src",
+        "format:css": "prettier --write \"**/*.css\"",
+        "lint": "biome lint ./src",
+        "lint:css": "stylelint \"src/**/*.css\"",
+        "check": "biome check --apply ./src"
+    },
+    "dependencies": {
+        "vue": "^3.5.24"
+    },
+    "devDependencies": {
+        "@biomejs/biome": "2.3.7",
+        "@tailwindcss/vite": "^4.1.17",
+        "@types/node": "^24.10.1",
+        "@vitejs/plugin-vue": "^6.0.1",
+        "@vue/tsconfig": "^0.8.1",
+        "autoprefixer": "^10.4.22",
+        "prettier": "^3.6.2",
+        "prettier-plugin-tailwindcss": "^0.7.1",
+        "stylelint": "^16.26.0",
+        "stylelint-config-prettier": "^9.0.5",
+        "stylelint-config-standard": "^39.0.1",
+        "stylelint-config-tailwindcss": "^1.0.0",
+        "stylelint-prettier": "^5.0.3",
+        "tailwindcss": "^4.1.17",
+        "typescript": "~5.9.3",
+        "vite": "^7.2.4",
+        "vite-plugin-vue-devtools": "^8.0.5",
+        "vue-tsc": "^3.1.4"
+    }
 }

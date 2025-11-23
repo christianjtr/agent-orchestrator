@@ -1,0 +1,59 @@
+{
+    "$schema": "https://biomejs.dev/schemas/2.3.7/schema.json",
+    "vcs": {
+        "enabled": true,
+        "clientKind": "git",
+        "useIgnoreFile": true
+    },
+    "files": {
+        "ignoreUnknown": false,
+        "includes": ["src/**/*.{mjs,js,ts,vue}"]
+    },
+    "formatter": {
+        "enabled": true,
+        "indentStyle": "tab"
+    },
+    "linter": {
+        "enabled": true,
+        "rules": {
+            "recommended": true
+        },
+        "domains": {
+            "vue": "recommended"
+        }
+    },
+    "javascript": {
+        "formatter": {
+            "quoteStyle": "double"
+        },
+        "globals": ["ref", "reactive", "computed", "defineProps", "defineEmits"]
+    },
+    "css": {
+        "formatter": {
+            "enabled": true,
+            "indentWidth": 2,
+            "indentStyle": "space"
+        }
+    },
+    "assist": {
+        "enabled": true,
+        "actions": {
+            "source": {
+                "organizeImports": "on"
+            }
+        }
+    },
+    "overrides": [
+        {
+            "includes": ["**/*.vue"],
+            "linter": {
+                "rules": {
+                    "correctness": {
+                        "noUnusedImports": "warn",
+                        "noUnusedVariables": "warn"
+                    }
+                }
+            }
+        }
+    ]
+}
