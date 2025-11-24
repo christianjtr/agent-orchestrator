@@ -3,7 +3,6 @@ import { statuses, type Status } from "@app-types/Status";
 import type { Agent } from "@app-types/Agent";
 import type { LogEntry } from "@app-types/LogEntry";
 
-
 function generateSimpleAgentName(): string {
 	const primary = randIntegration().split(" ")[0] ?? "";
 	const secondary = randVerb().split(" ")[0] ?? "";
@@ -24,7 +23,7 @@ function generateRandomStatus(): Status {
 function generateRandomLogEntry(agent: Agent): LogEntry {
     let message: string;
     const {id, status} = agent;
-
+    
     switch (status) {
         case 'Active':
             message = `Processing block <strong>${id}</strong>... Initiating ${randCatchPhrase().toLowerCase()}.`;
@@ -41,7 +40,7 @@ function generateRandomLogEntry(agent: Agent): LogEntry {
     return {
         message,
         status,
-        dateTime: randRecentDate({ days: 1 }),
+        dateTime: randRecentDate({ days: 1 })
     };
 }
 
