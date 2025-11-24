@@ -4,5 +4,4 @@ export type Agent = {
     id: string; 
     status: Status; 
     data: number; 
-    log: string;
 }
