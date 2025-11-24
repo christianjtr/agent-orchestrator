@@ -1,5 +1,7 @@
-import { randIntegration, randVerb, randCatchPhrase } from "@ngneat/falso";
+import { randIntegration, randVerb, randCatchPhrase, randRecentDate } from "@ngneat/falso";
 import { statuses, type Status } from "@app-types/Status";
+import type { Agent } from "@app-types/Agent";
+import type { LogEntry } from "@app-types/LogEntry";
 
 
 function generateSimpleAgentName(): string {
@@ -19,30 +21,38 @@ function generateRandomStatus(): Status {
 	return (statuses[index] ?? statuses[0]);
 }
 
-function generateRandomLogEntry() {
-    let logMessage: string;
-	const agentName = generateSimpleAgentName();
-	const status = generateRandomStatus();
-	
-	switch (status) {
+function generateRandomLogEntry(agent: Agent): LogEntry {
+    let message: string;
+    const {id, status} = agent;
+
+    switch (status) {
         case 'Active':
-            logMessage = `Processing block ${agentName}... Initiating ${randCatchPhrase().toLowerCase()}.`;
+            message = `Processing block <strong>${id}</strong>... Initiating ${randCatchPhrase().toLowerCase()}.`;
             break;
         case 'Error':
-            logMessage = `Failure: Cannot ${randVerb()} the ${agentName} module. Retrying...`;
+            message = `Failure: Cannot ${randVerb()} the <strong>${id}</strong> module. Retrying...`;
             break;
         case 'Idle':
         default:
-            logMessage = 'Awaiting task assignment. System resources nominal.';
+            message = 'Awaiting task assignment. System resources nominal.';
             break;
     }
 
     return {
-        id: agentName,
+        message,
         status,
-        data: generateRandomNumber(),
-        log: logMessage
+        dateTime: randRecentDate({ days: 1 }),
     };
 }
 
-export { generateRandomLogEntry };
+function generateRandomAgents(length = 1): Agent[] {
+    const agents = Array.from({ length }).map(() => ({
+        id: generateSimpleAgentName(),
+        status: generateRandomStatus(),
+        data: generateRandomNumber(),
+    }))
+
+	return agents;
+}
+
+export { generateRandomAgents, generateRandomLogEntry };
