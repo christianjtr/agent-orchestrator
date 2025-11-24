@@ -6,13 +6,13 @@ import type { Status } from '@app-types/Status';
 import type { Agent } from '@app-types/Agent';
 
 interface AgentStatusBoardProps {
-	agentData: Agent[];
+	data: Agent[];
 }
 
-const { agentData } = defineProps<AgentStatusBoardProps>();
+const { data } = defineProps<AgentStatusBoardProps>();
 
 const statusSummary = computed(() => {
-	const statusCounts: Record<Status | 'Total', number> = agentData.reduce(
+	const statusCounts: Record<Status | 'Total', number> = data.reduce(
 		(summary, agent) => {
 			const statusKey = agent.status;
 			summary[statusKey] = (summary[statusKey] || 0) + 1;
@@ -20,7 +20,7 @@ const statusSummary = computed(() => {
 		},
 		{} as Record<Status | 'Total', number>
 	);
-	statusCounts.Total = agentData.length;
+	statusCounts.Total = data.length;
 
 	return statusCounts;
 });
@@ -48,7 +48,7 @@ const statusSummary = computed(() => {
 		</div>
 
 		<div class="grid-container scrollable-content px-1">
-			<div v-for="agent in agentData" :key="agent.id">
+			<div v-for="agent in data" :key="agent.id">
 				<AgentStatusCard :="agent" />
 			</div>
 		</div>
