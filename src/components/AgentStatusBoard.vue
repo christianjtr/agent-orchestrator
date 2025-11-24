@@ -3,9 +3,10 @@ import { computed, defineProps } from 'vue';
 import AgentStatusCard from './AgentStatusCard.vue';
 import StatusMetric from './common/StatusMetric.vue';
 import type { Status } from '@app-types/Status';
+import type { Agent } from '@app-types/Agent';
 
 interface AgentStatusBoardProps {
-	agentData: { id: string; status: Status; data: number }[];
+	agentData: Agent[];
 }
 
 const { agentData } = defineProps<AgentStatusBoardProps>();
@@ -67,6 +68,6 @@ const statusSummary = computed(() => {
 }
 
 .scrollable-content {
-	@apply grow overflow-y-auto min-h-0;
+	@apply overflow-y-auto min-h-0;
 }
 </style>

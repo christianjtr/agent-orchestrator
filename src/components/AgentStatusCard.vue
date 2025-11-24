@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { Status } from '@app-types/Status';
+import type { Agent } from '@app-types/Agent';
 
-interface AgentStatusCardProps {
-	id: string;
-	status: Status;
-	data: number;
-}
-
-const { id, status, data } = defineProps<AgentStatusCardProps>();
+const { id, status, data } = defineProps<Agent>();
 
 const statusClasses = computed(() => {
 	const statusClassesMap: Record<Status, string> = {
