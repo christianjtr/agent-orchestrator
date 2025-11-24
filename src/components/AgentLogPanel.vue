@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, defineProps, computed, watch } from 'vue';
+import { defineProps } from 'vue';
 import type { LogEntry } from '@app-types/LogEntry';
 import type { Status } from '@app-types/Status';
 import _debounce from 'lodash/debounce';
+import { useLogFiltering } from '@composables/useLogFiltering';
 
 interface AgentLogPanelProps {
 	logs: LogEntry[];
@@ -10,23 +11,14 @@ interface AgentLogPanelProps {
 
 const { logs } = defineProps<AgentLogPanelProps>();
 
+const { liveSearchTerm, debouncedSearchTerm, filteredLogs, minSearchLength } =
+	useLogFiltering(logs);
+
 const statusColorMap: Record<Status, string> = {
 	Active: 'color--green',
 	Error: 'color--red',
 	Idle: 'color--neutral'
 };
-
-const liveSearchTerm = ref('');
-const debouncedSearchTerm = ref('');
-const DEBOUNCE_DELAY_MS = 300;
-const MIN_SEARCH_LENGTH = 3;
-
-const updateDebouncedSearchTerm = (newTerm: string) => {
-	debouncedSearchTerm.value = newTerm;
-};
-
-const debouncedUpdate = _debounce(updateDebouncedSearchTerm, DEBOUNCE_DELAY_MS);
-watch(liveSearchTerm, (newTerm) => debouncedUpdate(newTerm));
 
 const formatTime = (date: Date): string => {
 	const userLocale = navigator.language;
@@ -42,19 +34,6 @@ const formatTime = (date: Date): string => {
 		hour12: false
 	});
 };
-
-const filteredLogs = computed(() => {
-	const term = debouncedSearchTerm.value.toLowerCase().trim();
-
-	if (!term || term.length < MIN_SEARCH_LENGTH) {
-		return logs;
-	}
-
-	return logs.filter((logEntry) => {
-		const messageMatch = logEntry.message.toLowerCase().includes(term);
-		return messageMatch;
-	});
-});
 </script>
 
 <template>
@@ -63,7 +42,7 @@ const filteredLogs = computed(() => {
 			<input
 				v-model="liveSearchTerm"
 				type="text"
-				:placeholder="`Filter message (min ${MIN_SEARCH_LENGTH} chars)...`"
+				:placeholder="`Filter message (min ${minSearchLength} chars)...`"
 				class="log-filter-input"
 			/>
 		</div>
@@ -86,7 +65,7 @@ const filteredLogs = computed(() => {
 			<li
 				v-if="
 					filteredLogs.length === 0 &&
-					debouncedSearchTerm.length >= MIN_SEARCH_LENGTH
+					debouncedSearchTerm.length >= minSearchLength
 				"
 				class="log-item log-item--empty"
 			>
