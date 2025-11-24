@@ -3,20 +3,12 @@
 import { ref } from 'vue';
 import { DashboardLayout, Header } from './layout';
 import AgentStatusBoard from '@components/AgentStatusBoard.vue';
-import {
-	generateSimpleAgentName,
-	generateRandomStatus,
-	generateRandomNumber
-} from '@utils/generateRandomContent';
+import { generateRandomLogEntry } from '@utils/generateRandomContent';
 
-const MAX_AGENT_COUNT = 100;
+const MAX_AGENT_COUNT = 50;
 
 const data = ref(
-	Array.from({ length: MAX_AGENT_COUNT }).map(() => ({
-		id: generateSimpleAgentName(),
-		status: generateRandomStatus(),
-		data: generateRandomNumber()
-	}))
+	Array.from({ length: MAX_AGENT_COUNT }).map(() => generateRandomLogEntry())
 );
 </script>
 
