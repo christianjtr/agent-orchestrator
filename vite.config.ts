@@ -10,10 +10,14 @@ export default defineConfig({
 	resolve: {
 		alias: {
 			"@assets": resolve(__dirname, "./src/assets"),
-			"@components": resolve(__dirname, "./src/components"),
-			"@layout": resolve(__dirname, "./src/layout"),
-			"@styles": resolve(__dirname, "./src/styles"),
 			"@app-types": resolve(__dirname, "./src/types"),
+			"@components": resolve(__dirname, "./src/components"),
+			"@composables": resolve(__dirname, "./src/composables"),
+			"@generators": resolve(__dirname, "./src/generators"),
+			"@infrastructure": resolve(__dirname, "./src/infrastructure"),
+			"@layout": resolve(__dirname, "./src/layout"),
+			"@services": resolve(__dirname, "./src/services"),
+			"@styles": resolve(__dirname, "./src/styles"),
 			"@utils": resolve(__dirname, "./src/utils"),
 		},
 	},
