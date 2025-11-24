@@ -13,7 +13,16 @@ import type { Agent } from '@app-types/Agent';
 const MAX_AGENT_COUNT = 50;
 
 const data = reactive(generateRandomAgents(MAX_AGENT_COUNT));
-const log = generateRandomLogEntry(data[0] as Agent);
+const logs = Array.from({ length: 20 })
+	.map(() =>
+		generateRandomLogEntry(
+			data[Math.floor(Math.random() * MAX_AGENT_COUNT)] as Agent
+		)
+	)
+	.sort(
+		(a, b) =>
+			(b.dateTime as Date).getTime() - (a.dateTime as Date).getTime()
+	);
 </script>
 
 <template>
@@ -24,7 +33,7 @@ const log = generateRandomLogEntry(data[0] as Agent);
 				<AgentStatusBoard :data="data" />
 			</template>
 			<template v-slot:aside-content>
-				<AgentLogPanel :logs="[log, log, log, log]" />
+				<AgentLogPanel :logs="logs" />
 			</template>
 		</DashboardLayout>
 	</main>

@@ -27,7 +27,7 @@ const statusSummary = computed(() => {
 </script>
 
 <template>
-	<div class="agent-board-wrapper">
+	<div class="agent-board">
 		<div class="grid-container mb-6">
 			<StatusMetric
 				title="Total Agents"
@@ -58,7 +58,7 @@ const statusSummary = computed(() => {
 <style scoped>
 @reference "@styles/style.css";
 
-.agent-board-wrapper {
+.agent-board {
 	@apply flex flex-col;
 	height: calc(100vh - 17rem);
 }
