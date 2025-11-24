@@ -5,7 +5,15 @@ import AgentStatusBoard from '@components/AgentStatusBoard.vue';
 import AgentLogPanel from '@components/AgentLogPanel.vue';
 import { useAgentData } from '@composables/useAgentData';
 
-// const { agents, logs } = useAgentData();
+const {
+	agents,
+	logs,
+	toggleBurstMode,
+	startSimulation,
+	stopSimulation,
+	isRunning,
+	isBurstActive
+} = useAgentData();
 </script>
 
 <template>
@@ -13,10 +21,10 @@ import { useAgentData } from '@composables/useAgentData';
 	<main>
 		<DashboardLayout>
 			<template v-slot:main-content>
-				<AgentStatusBoard :data="[]" />
+				<AgentStatusBoard :data="agents" />
 			</template>
 			<template v-slot:aside-content>
-				<AgentLogPanel :logs="[]" />
+				<AgentLogPanel :logs="logs" />
 			</template>
 		</DashboardLayout>
 	</main>
