@@ -1,60 +1,52 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { computed, defineProps } from 'vue';
 import AgentStatusCard from './AgentStatusCard.vue';
 import StatusMetric from './common/StatusMetric.vue';
-import {
-	generateSimpleAgentName,
-	generateRandomNumber,
-	generateRandomStatus
-} from '@utils/generateRandomContent';
+import type { Status } from '@app-types/Status';
 
-const MAX_AGENT_COUNT = 10;
+interface AgentStatusBoardProps {
+	agentData: { id: string; status: Status; data: number }[];
+}
 
-const agentData = ref(
-	Array.from({ length: MAX_AGENT_COUNT }).map(() => ({
-		id: generateSimpleAgentName(),
-		status: generateRandomStatus(),
-		data: generateRandomNumber()
-	}))
-);
+const { agentData } = defineProps<AgentStatusBoardProps>();
 
 const statusSummary = computed(() => {
-	const statusCounts = agentData.value.reduce(
+	const statusCounts: Record<Status | 'Total', number> = agentData.reduce(
 		(summary, agent) => {
 			const statusKey = agent.status;
 			summary[statusKey] = (summary[statusKey] || 0) + 1;
 			return summary;
 		},
-		{} as Record<string, number>
+		{} as Record<Status | 'Total', number>
 	);
-	statusCounts.Total = agentData.value.length;
+	statusCounts.Total = agentData.length;
 
 	return statusCounts;
 });
 </script>
 
 <template>
-	<div class="p-4">
-		<div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
+	<div class="agent-board-wrapper">
+		<div class="grid-container mb-6">
 			<StatusMetric
 				title="Total Agents"
 				:value="statusSummary.Total ?? 0"
-				text-color-class="text-primary/70"
+				text-color-class="text-primary/80"
 			/>
 			<StatusMetric title="Idle" :value="statusSummary.Idle ?? 0" />
 			<StatusMetric
 				title="Active"
 				:value="statusSummary.Active ?? 0"
-				text-color-class="text-green-700"
+				text-color-class="color--green"
 			/>
 			<StatusMetric
 				title="Error"
 				:value="statusSummary.Error ?? 0"
-				text-color-class="text-red-700"
+				text-color-class="color--red"
 			/>
 		</div>
 
-		<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+		<div class="grid-container scrollable-content px-1">
 			<div v-for="agent in agentData" :key="agent.id">
 				<AgentStatusCard :="agent" />
 			</div>
@@ -62,4 +54,19 @@ const statusSummary = computed(() => {
 	</div>
 </template>
 
-<style scoped></style>
+<style scoped>
+@reference "@styles/style.css";
+
+.agent-board-wrapper {
+	@apply flex flex-col;
+	height: calc(100vh - 17rem);
+}
+
+.grid-container {
+	@apply grid grid-cols-2 sm:grid-cols-4 gap-4;
+}
+
+.scrollable-content {
+	@apply grow overflow-y-auto min-h-0;
+}
+</style>

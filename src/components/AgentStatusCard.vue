@@ -1,61 +1,84 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import type { Status } from '@app-types/Status';
 
 interface AgentStatusCardProps {
 	id: string;
-	status: 'Active' | 'Idle' | 'Error' | string;
+	status: Status;
 	data: number;
 }
 
-const props = defineProps<AgentStatusCardProps>();
+const { id, status, data } = defineProps<AgentStatusCardProps>();
 
-// Computed property to determine status-specific Tailwind classes
 const statusClasses = computed(() => {
-	switch (props.status) {
-		case 'Active':
-			return 'bg-green-100 text-green-700 border-green-400';
-		case 'Error':
-			return 'bg-red-100 text-red-700 border-red-400';
-		case 'Idle':
-		default:
-			return 'bg-gray-100 text-gray-500 border-gray-400';
-	}
-});
+	const statusClassesMap: Record<Status, string> = {
+		Active: 'status--active',
+		Error: 'status--error',
+		Idle: 'status--idle'
+	};
 
-const formattedDataValue = computed(() => props.data.toLocaleString());
+	return statusClassesMap[status] ?? 'status--idle';
+});
 </script>
 
 <template>
-	<div
-		class="bg-white p-5 rounded-xl border border-gray-200 transition-all duration-200 hover:shadow-xs hover:bg-primary/5 spaca-y-3"
-		:title="id"
-	>
-		<h3
-			class="text-base font-semibold text-gray-700 truncate capitalize mb-3"
-		>
-			{{ id }}
-		</h3>
-
+	<div class="status-card" :title="id">
+		<h3>{{ id }}</h3>
 		<div class="flex items-center justify-between mb-3">
-			<span
-				class="inline-flex items-center text-xs font-semibold px-3 py-1 rounded-full border"
-				:class="statusClasses"
-			>
-				<svg class="w-2 h-2 mr-1" viewBox="0 0 8 8" fill="currentColor">
+			<span class="status" :class="statusClasses">
+				<svg
+					class="mr-1"
+					width="8"
+					height="8"
+					viewBox="0 0 8 8"
+					fill="currentColor"
+				>
 					<circle cx="4" cy="4" r="4" />
 				</svg>
 				{{ status }}
 			</span>
 		</div>
 		<div class="flex flex-col">
-			<span class="text-sm text-gray-500 mb-1">Data Value</span>
-			<span class="text-3xl font-extrabold text-gray-900 leading-none">
-				{{ formattedDataValue }}
+			<span class="status-card__data-title">Data Value</span>
+			<span class="status-card__data-value">
+				{{ data }}
 			</span>
 		</div>
 	</div>
 </template>
 
 <style scoped>
-/* No custom styles needed, all handled by Tailwind utilities */
+@reference "@styles/style.css";
+
+.status-card {
+	@apply bg-white p-5 rounded-xl border border-gray-200 hover:shadow-xs hover:bg-primary/5;
+}
+
+.status-card h3 {
+	@apply text-base font-semibold text-gray-700 truncate capitalize mb-3;
+}
+
+.status {
+	@apply inline-flex items-center text-xs font-semibold px-3 py-1 rounded-full border;
+}
+
+.status-card__data-title {
+	@apply text-sm text-gray-500 mb-1;
+}
+
+.status-card__data-value {
+	@apply text-3xl font-extrabold text-gray-900 leading-none;
+}
+
+.status--active {
+	@apply color--green;
+	background: --alpha(var(--color-status-active) / 5%);
+}
+.status--error {
+	@apply color--red;
+	background: --alpha(var(--color-status-error) / 5%);
+}
+.status--idle {
+	@apply color--neutral bg-gray-100/5;
+}
 </style>

@@ -9,7 +9,7 @@ const { title, value, textColorClass } = defineProps<StatusMetricProps>();
 </script>
 
 <template>
-	<div class="status-metric" :class="textColorClass || 'text-gray-700'">
+	<div class="status-metric" :class="textColorClass || 'color--neutral'">
 		{{ title }}: {{ value }}
 	</div>
 </template>
