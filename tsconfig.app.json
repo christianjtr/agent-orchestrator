@@ -25,6 +25,7 @@
             "@layout": ["src/layout"],
             "@layout/*": ["src/layout/*"],
             "@styles/*": ["src/styles/*"],
+			"@app-types/*": ["src/types/*"],
             "@utils": ["src/utils/*"],
             "@utils/*": ["src/utils/*"]
         },

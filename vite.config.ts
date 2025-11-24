@@ -13,6 +13,7 @@ export default defineConfig({
 			"@components": resolve(__dirname, "./src/components"),
 			"@layout": resolve(__dirname, "./src/layout"),
 			"@styles": resolve(__dirname, "./src/styles"),
+			"@app-types": resolve(__dirname, "./src/types"),
 			"@utils": resolve(__dirname, "./src/utils"),
 		},
 	},
