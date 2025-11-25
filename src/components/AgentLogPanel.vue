@@ -45,6 +45,9 @@ const formatTime = (date: Date): string => {
 				class="log-filter-input"
 			/>
 		</div>
+		<div class="log-count-display">
+			Displaying {{ filteredLogs.length }} logs.
+		</div>
 		<ul class="log-list-wrapper">
 			<li
 				v-for="(logEntry, index) in filteredLogs"
@@ -90,7 +93,7 @@ const formatTime = (date: Date): string => {
 
 .log-list-wrapper {
 	@apply list-none overflow-y-auto;
-	height: calc(100vh - 20rem);
+	height: calc(100vh - 21rem);
 }
 
 .log-filter-input {
@@ -115,5 +118,9 @@ const formatTime = (date: Date): string => {
 
 .log-item--empty {
 	@apply text-gray-500 italic text-center p-4;
+}
+
+.log-count-display {
+	@apply text-sm text-primary mb-2 p-1 border-b border-gray-200;
 }
 </style>
