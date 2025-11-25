@@ -1,27 +1,58 @@
+import type { Agent } from "@app-types/Agent";
 import type { LogEntry } from "@app-types/LogEntry";
-import { createAgentFeedService } from "@services/agentFeedService";
-import { onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { createAgentFeedService, type AgentFeedServiceInstance } from "@services/agentFeedService";
+import { onBeforeUnmount, ref, type Ref } from "vue";
 
-const DEFAULT_AGENT_COUNT = +(import.meta.env.VITE_DEFAULT_AGENT_COUNT || 10);
 const WS_MOCK_BURST_INTERVAL_MS = +(import.meta.env.VITE_WS_MOCK_BURST_INTERVAL_MS || 20);
 
-export function useAgentData(opts?: { initialAgentCount?: number }) {
-	const { initialAgentCount = DEFAULT_AGENT_COUNT } = opts || {};
+interface UseAgentData {
+    logs: Ref<LogEntry[]>;
+    agents: Ref<Agent[]>;
+    isRunning: Ref<boolean>;
+    startSimulation: () => void;
+    stopSimulation: () => void;
+    toggleBurstMode: (isBurst: boolean) => void;
+}
 
-	const agentFeedService = createAgentFeedService({ initialAgentCount });
+export function useAgentData(opts: { initialAgentCount: number }): UseAgentData {
+	const { initialAgentCount } = opts;
 
-	const logs = reactive([] as LogEntry[]);
+    const agentFeedService: AgentFeedServiceInstance = createAgentFeedService({ initialAgentCount });    
+    
+	const logs = ref([] as LogEntry[]);
 	const agents = ref(agentFeedService.getAgents());
 	const isRunning = ref(false);
     const isBurstActive = ref(false);
 
 	const handleNewLog = (logEntry: LogEntry) => {
-		logs.unshift(logEntry);
-	};
+		const targetAgentIndex = agents.value.findIndex(agent => agent.id === logEntry.agent.id);
+        
+        if (targetAgentIndex !== -1) {
+            const oldAgent = agents.value[targetAgentIndex] as Agent;
+            
+            agents.value[targetAgentIndex] = {
+                ...oldAgent,
+                status: logEntry.agent.status,
+                data: logEntry.agent.data
+            };
+        }
+
+        logs.value.push(logEntry);
+    };
+
+    const canStartSimulation = (): boolean => {
+        return typeof initialAgentCount === 'number' && initialAgentCount > 0;
+    }
 
 	const startSimulation = () => {
-        if (isRunning.value) return;
+        const canStartSimulationFlag = canStartSimulation();
+
+        if(!canStartSimulationFlag) {
+            throw new Error(`Initial agent count must be a non-negative number. ${JSON.stringify({ initialAgentCount }, null, 2)}`);
+        }
         
+        if (isRunning.value) return;
+
         const currentInterval = isBurstActive.value ? WS_MOCK_BURST_INTERVAL_MS : undefined;
         
         agentFeedService.start(handleNewLog, currentInterval);
@@ -45,12 +76,10 @@ export function useAgentData(opts?: { initialAgentCount?: number }) {
         if (isRunning.value) {
             agentFeedService.stop(); 
             startSimulation(); 
+            
+            console.log("Burst mode enabled.");
         }
     };
-
-    onMounted(() => {
-        // startSimulation(); 
-    });
 
     onBeforeUnmount(() => {
         stopSimulation(); 
@@ -60,7 +89,6 @@ export function useAgentData(opts?: { initialAgentCount?: number }) {
         logs,
         agents,
         isRunning,
-        isBurstActive,
         startSimulation,
         stopSimulation,
         toggleBurstMode,

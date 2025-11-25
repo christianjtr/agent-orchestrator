@@ -1,7 +1,7 @@
-import type { Status } from "./Status";
+import type { Agent } from "./Agent";
 
 export type LogEntry = {
+    agent: Agent;
     message: string;
-    status: Status;
     dateTime: Date | string;
 }

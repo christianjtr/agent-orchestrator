@@ -6,7 +6,13 @@ import { createMockWebSocket, type MockWebSocketInstance } from "@infrastructure
 type LogCallback = (logEntry: LogEntry) => void;
 type StreamTickData = { event: string; timestamp: number };
 
-export function createAgentFeedService(opts: { initialAgentCount: number }) {
+export interface AgentFeedServiceInstance {
+	start: (callback: LogCallback, intervalMs?: number) => void;
+	stop: () => void;
+	getAgents: () => Agent[];
+}
+
+export function createAgentFeedService(opts: { initialAgentCount: number }): AgentFeedServiceInstance {
 	const { initialAgentCount } = opts;
 
 	let socket: MockWebSocketInstance | null = null;
@@ -17,10 +23,17 @@ export function createAgentFeedService(opts: { initialAgentCount: number }) {
 	const handleSocketMessage = (event: MessageEvent) => {
 		const data: StreamTickData = JSON.parse(event.data);
 		if (data.event === "tick" && logCallback) {
-			agents.forEach((agent) => {
-				const newLogEntry = generateRandomLogEntry(agent);
-				logCallback?.(newLogEntry);
-			});
+			console.log(JSON.stringify(data));
+			
+			const agentIndex = Math.floor(Math.random() * agents.length);
+            const agentToUpdate = agents[agentIndex];
+
+			if (agentToUpdate) {
+                const newLogEntry = generateRandomLogEntry(agentToUpdate); 
+                agentToUpdate.status = newLogEntry.agent.status;
+                
+				logCallback(newLogEntry);
+            }
 		}
 	};
 
@@ -48,8 +61,6 @@ export function createAgentFeedService(opts: { initialAgentCount: number }) {
 			socket = null;
 			logCallback = null;
 		},
-		getAgents: () => {
-			return agents;
-		},
+		getAgents: () => agents,
 	};
 }

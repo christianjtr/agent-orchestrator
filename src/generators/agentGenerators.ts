@@ -22,7 +22,8 @@ function generateRandomStatus(): Status {
 
 function generateRandomLogEntry(agent: Agent): LogEntry {
     let message: string;
-    const {id, status} = agent;
+    const { id } = agent;
+    const status = generateRandomStatus();
     
     switch (status) {
         case 'Active':
@@ -38,8 +39,12 @@ function generateRandomLogEntry(agent: Agent): LogEntry {
     }
 
     return {
+        agent: {
+            ...agent,
+            status,
+            data: generateRandomNumber()
+        },
         message,
-        status,
         dateTime: randRecentDate({ days: 1 })
     };
 }
