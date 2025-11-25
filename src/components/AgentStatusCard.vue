@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch, ref } from 'vue';
 import type { Status } from '@app-types/Status';
 import type { Agent } from '@app-types/Agent';
 
@@ -14,10 +14,33 @@ const statusClasses = computed(() => {
 
 	return statusClassesMap[status] ?? 'status--idle';
 });
+
+const isUpdated = ref(false);
+let flashTimeout: number | undefined;
+
+watch(
+	[() => status, () => data],
+	([newStatus, newData], [oldStatus, oldData]) => {
+		if (newStatus !== oldStatus || newData !== oldData) {
+			clearTimeout(flashTimeout);
+
+			isUpdated.value = true;
+
+			flashTimeout = setTimeout(() => {
+				isUpdated.value = false;
+			}, 500);
+		}
+	},
+	{ immediate: false }
+);
 </script>
 
 <template>
-	<div class="status-card" :title="id">
+	<div
+		class="status-card"
+		:title="id"
+		:class="{ 'status-card--updated': isUpdated }"
+	>
 		<h3>{{ id }}</h3>
 		<div class="flex items-center justify-between mb-3">
 			<span class="status" :class="statusClasses">
@@ -75,5 +98,21 @@ const statusClasses = computed(() => {
 }
 .status--idle {
 	@apply color--neutral bg-gray-100/5;
+}
+
+.status-card--updated {
+	animation: flash-update 0.5s ease-in-out;
+}
+
+@keyframes flash-update {
+	0% {
+		box-shadow: 0 0 0 0 var(--color-primary-dark);
+	}
+	50% {
+		box-shadow: 0 0 3px 3px var(--color-primary-dark);
+	}
+	100% {
+		box-shadow: 0 0 0 0 var(--color-primary-dark);
+	}
 }
 </style>

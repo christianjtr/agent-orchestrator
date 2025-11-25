@@ -1,4 +1,10 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+interface HeaderProps {
+	animateBrandIcon?: boolean;
+}
+
+const { animateBrandIcon = false } = defineProps<HeaderProps>();
+</script>
 
 <template>
 	<header>
@@ -9,10 +15,13 @@
 					width="30"
 					height="30"
 					alt="Brand logo"
+					:class="{ 'icon-animation': animateBrandIcon }"
 				/>
 				<h1>Agent Orchestrator</h1>
 			</a>
-			<!-- HERE GOES THE BURST SWITCH -->
+			<div>
+				<slot name="end-controls"></slot>
+			</div>
 		</nav>
 	</header>
 </template>
@@ -36,17 +45,13 @@ header {
 	@apply text-xl font-semibold text-white hover:text-teal-300;
 }
 
-.navbar > .brand-link img {
-	@apply transition duration-300 transform;
-}
-
-.navbar > .brand-link:hover img {
+.icon-animation {
 	transform-origin: center center;
-	animation: robot-shake 0.2s linear infinite;
-	@apply scale-105;
+	animation: icon-shake 0.2s linear infinite;
+	filter: drop-shadow(0 0 3px rgba(255, 255, 0, 0.8));
 }
 
-@keyframes robot-shake {
+@keyframes icon-shake {
 	0%,
 	100% {
 		transform: translateX(0);

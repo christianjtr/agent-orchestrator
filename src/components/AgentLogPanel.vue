@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { defineProps } from 'vue';
 import type { LogEntry } from '@app-types/LogEntry';
 import type { Status } from '@app-types/Status';
 import _debounce from 'lodash/debounce';
@@ -56,8 +55,8 @@ const formatTime = (date: Date): string => {
 					<span class="log-item__time">{{
 						formatTime(logEntry.dateTime as Date)
 					}}</span>
-					<span :class="statusColorMap[logEntry.status]">
-						{{ logEntry.status }}
+					<span :class="statusColorMap[logEntry.agent.status]">
+						{{ logEntry.agent.status }}
 					</span>
 				</div>
 				<p class="log-item__message" v-html="logEntry.message"></p>

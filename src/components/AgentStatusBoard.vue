@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineProps } from 'vue';
+import { computed } from 'vue';
 import AgentStatusCard from './AgentStatusCard.vue';
 import StatusMetric from './common/StatusMetric.vue';
 import type { Status } from '@app-types/Status';
@@ -46,9 +46,20 @@ const statusSummary = computed(() => {
 				text-color-class="color--red"
 			/>
 		</div>
-
 		<div class="grid-container scrollable-content px-1">
-			<div v-for="agent in data" :key="agent.id">
+			<div v-if="data.length === 0" class="empty-state-container">
+				<div class="empty-state-content">
+					<h2 class="text-orange-500 uppercase text-sm font-semibold">
+						No Agents Found
+					</h2>
+					<p class="text-gray-500 text-sm">
+						There are currently no agents running or available to
+						display. Please start the simulation or check the
+						connection status.
+					</p>
+				</div>
+			</div>
+			<div v-else v-for="agent in data" :key="agent.id">
 				<AgentStatusCard :="agent" />
 			</div>
 		</div>
@@ -69,5 +80,10 @@ const statusSummary = computed(() => {
 
 .scrollable-content {
 	@apply overflow-y-auto min-h-0;
+}
+
+.empty-state-container {
+	@apply flex justify-center h-full w-full items-center text-center p-10 lg:p-52 text-sm;
+	grid-column: 1 / -1;
 }
 </style>
