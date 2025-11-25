@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  dashboard:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_WS_MOCK_INTERVAL_MS: ${VITE_WS_MOCK_INTERVAL_MS}
+        VITE_WS_MOCK_BURST_INTERVAL_MS: ${VITE_WS_MOCK_BURST_INTERVAL_MS}
+        VITE_WS_INITIAL_CONNECT_DELAY_MS: ${VITE_WS_INITIAL_CONNECT_DELAY_MS}
+    image: ${DASHBOARD_IMAGE_NAME:-agent-orchestrator-dashboard}:${DASHBOARD_IMAGE_TAG:-latest}
+    container_name: agent-orchestrator-dashboard
+    ports:
+      - "8080:80"
+    restart: always

@@ -14,7 +14,8 @@
 		"lint": "biome lint ./src",
 		"lint:css": "stylelint \"src/**/*.css\"",
 		"check": "biome check --apply ./src",
-		"test": "vitest"
+		"test": "vitest",
+		"docker:build": "NAME=$(node -p 'require(\"./package.json\").name') && VERSION=$(node -p 'require(\"./package.json\").version') && BUILD_ARGS=\"--build-arg VITE_WS_MOCK_INTERVAL_MS=$(grep VITE_WS_MOCK_INTERVAL_MS .env.development | cut -d '=' -f2) --build-arg VITE_WS_MOCK_BURST_INTERVAL_MS=$(grep VITE_WS_MOCK_BURST_INTERVAL_MS .env.development | cut -d '=' -f2) --build-arg VITE_WS_INITIAL_CONNECT_DELAY_MS=$(grep VITE_WS_INITIAL_CONNECT_DELAY_MS .env.development | cut -d '=' -f2)\" && docker build -t $NAME:$VERSION $BUILD_ARGS . && docker tag $NAME:$VERSION $NAME:latest"
 	},
 	"dependencies": {
 		"@ngneat/falso": "^8.0.2",
