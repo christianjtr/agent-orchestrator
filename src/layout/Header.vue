@@ -19,7 +19,7 @@ const { animateBrandIcon = false } = defineProps<HeaderProps>();
 				/>
 				<h1>Agent Orchestrator</h1>
 			</a>
-			<div>
+			<div class="flex gap-3 items-center">
 				<slot name="end-controls"></slot>
 			</div>
 		</nav>
@@ -47,7 +47,7 @@ header {
 
 .icon-animation {
 	transform-origin: center center;
-	animation: icon-shake 0.2s linear infinite;
+	animation: icon-shake 0.5s linear infinite;
 	filter: drop-shadow(0 0 3px rgba(255, 255, 0, 0.8));
 }
 

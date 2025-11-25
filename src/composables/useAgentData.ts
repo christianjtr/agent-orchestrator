@@ -9,9 +9,10 @@ interface UseAgentData {
     logs: Ref<LogEntry[]>;
     agents: Ref<Agent[]>;
     isRunning: Ref<boolean>;
+    isBurstActive: Ref<boolean>;
     startSimulation: () => void;
     stopSimulation: () => void;
-    toggleBurstMode: (isBurst: boolean) => void;
+    toggleBurstMode: () => void;
 }
 
 export function useAgentData(opts: { initialAgentCount: number }): UseAgentData {
@@ -48,11 +49,9 @@ export function useAgentData(opts: { initialAgentCount: number }): UseAgentData 
         const canStartSimulationFlag = canStartSimulation();
 
         if(!canStartSimulationFlag) {
-            throw new Error(`Initial agent count must be a non-negative number. ${JSON.stringify({ initialAgentCount }, null, 2)}`);
+            throw new Error(`Initial agent count must be a non-negative number. ${JSON.stringify({ initialAgentCount })}`);
         }
         
-        if (isRunning.value) return;
-
         const currentInterval = isBurstActive.value ? WS_MOCK_BURST_INTERVAL_MS : undefined;
         
         agentFeedService.start(handleNewLog, currentInterval);
@@ -70,14 +69,13 @@ export function useAgentData(opts: { initialAgentCount: number }): UseAgentData 
 		console.log("Simulation stopped.");
     };
 
-	const toggleBurstMode = (isBurst: boolean) => {
-        isBurstActive.value = isBurst;
-        
+	const toggleBurstMode = () => {
+        isBurstActive.value = !isBurstActive.value;
+
         if (isRunning.value) {
             agentFeedService.stop(); 
             startSimulation(); 
-            
-            console.log("Burst mode enabled.");
+            console.log(`Burst mode ${isBurstActive.value ? "enabled" : "turned off"}.`);
         }
     };
 
@@ -89,6 +87,7 @@ export function useAgentData(opts: { initialAgentCount: number }): UseAgentData 
         logs,
         agents,
         isRunning,
+        isBurstActive,
         startSimulation,
         stopSimulation,
         toggleBurstMode,
