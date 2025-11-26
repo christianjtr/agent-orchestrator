@@ -75,6 +75,27 @@ Access the dashboard in your browser at: **`http://localhost:8080`**
 
 ---
 
+## 🔌 Mock WebSocket Configuration Environment Variables
+
+These environment variables control the behavior of the **mock** WebSocket server functionality, typically used during development or testing to simulate real-time data flow without needing a live backend connection.
+
+---
+
+### Variable Breakdown
+
+| Variable Name | Default Value (Example) | Description |
+| :--- | :--- | :--- |
+| **`VITE_WS_MOCK_INTERVAL_MS`** | `1000` | Defines the **main interval** (in milliseconds) between *periodic* simulated WebSocket messages. This is the standard delay for continuous data generation. |
+| **`VITE_WS_MOCK_BURST_INTERVAL_MS`** | `20` | Defines the **delay** (in milliseconds) between individual messages *within a burst* sequence. This is used to simulate a sudden, rapid influx of data often seen right after a subscription or connection event. |
+| **`VITE_WS_INITIAL_CONNECT_DELAY_MS`** | `100` | Defines the **initial delay** (in milliseconds) before the mock WebSocket reports a successful connection and starts sending data. This simulates network latency and the initial handshake time. |
+
+---
+
+### 📝 Usage Context
+
+* These settings allow developers to fine-tune the **timing and density** of mock data traffic.
+* For instance, setting `VITE_WS_MOCK_INTERVAL_MS` higher simulates **sparse** updates, while lowering `VITE_WS_MOCK_BURST_INTERVAL_MS` makes a data burst appear **more instantaneous**.
+
 ## 👀 Samples
 
 ##### Preview
