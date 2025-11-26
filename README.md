@@ -80,7 +80,7 @@ Access the dashboard in your browser at: **`http://localhost:8080`**
 ##### Preview
 
 <p align="center">
-    <img src="https://raw.githubusercontent.com/christianjtr/agent-orchestrator/refs/heads/main/samples/agent-orchestrator.gif?token=GHSAT0AAAAAADIZ4HELK26HX4TGAUMUK7ZW2JGZBTQ" alt="gif-demo"/>
+    <img src="https://github.com/christianjtr/agent-orchestrator/blob/main/samples/agent-orchestrator.gif" alt="gif-demo"/>
 </p>
 
 
