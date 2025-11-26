@@ -2,9 +2,12 @@ import type { Agent } from "@app-types/Agent";
 import type { LogEntry } from "@app-types/LogEntry";
 import { generateRandomAgents, generateRandomLogEntry } from "@generators/agentGenerators";
 import { createMockWebSocket, type MockWebSocketInstance } from "@infrastructure/websocket/mockWebSocket";
+import type { DebouncedFunc } from "lodash";
+import _throttle from "lodash/throttle";
 
 type LogCallback = (logEntry: LogEntry) => void;
 type StreamTickData = { event: string; timestamp: number };
+type ProcessNewLogFunction = (logEntry: LogEntry) => void;
 
 export interface AgentFeedServiceInstance {
 	start: (callback: LogCallback, intervalMs?: number) => void;
@@ -12,34 +15,52 @@ export interface AgentFeedServiceInstance {
 	getAgents: () => Agent[];
 }
 
+const THROTTLE_INTERVAL_MS = 200;
+
 export function createAgentFeedService(opts: { initialAgentCount: number }): AgentFeedServiceInstance {
 	const { initialAgentCount } = opts;
 
 	let socket: MockWebSocketInstance | null = null;
 	let logCallback: LogCallback | null = null;
+	let throttledUpdate: DebouncedFunc<ProcessNewLogFunction> | null = null;
 
 	const agents: Agent[] = generateRandomAgents(initialAgentCount);
 
+	// --- EXPERIMENTAL ---
+	const processNewLog: ProcessNewLogFunction = (newLogEntry: LogEntry) => {
+		const agentToUpdate = agents.find((agent) => agent.id === newLogEntry.agent.id);
+
+		if (agentToUpdate) {
+			agentToUpdate.status = newLogEntry.agent.status;
+			agentToUpdate.data = newLogEntry.agent.data;
+		}
+
+		if (logCallback) {
+			logCallback(newLogEntry);
+		}
+	};
+
 	const handleSocketMessage = (event: MessageEvent) => {
 		const data: StreamTickData = JSON.parse(event.data);
-		if (data.event === "tick" && logCallback) {
-			console.log(JSON.stringify(data));
-			
+		if (data.event === "tick" && throttledUpdate) {
 			const agentIndex = Math.floor(Math.random() * agents.length);
-            const agentToUpdate = agents[agentIndex];
+			const agentToUpdate = agents[agentIndex];
 
 			if (agentToUpdate) {
-                const newLogEntry = generateRandomLogEntry(agentToUpdate); 
-                agentToUpdate.status = newLogEntry.agent.status;
-                
-				logCallback(newLogEntry);
-            }
+				const newLogEntry = generateRandomLogEntry(agentToUpdate);
+				throttledUpdate(newLogEntry);
+			}
 		}
 	};
 
 	return {
 		start: (callback: LogCallback, intervalMs?: number) => {
 			logCallback = callback;
+
+			throttledUpdate = _throttle(processNewLog, THROTTLE_INTERVAL_MS, {
+				leading: false,
+				trailing: true,
+			});
 
 			socket = createMockWebSocket({ currentIntervalMs: intervalMs });
 
@@ -58,8 +79,13 @@ export function createAgentFeedService(opts: { initialAgentCount: number }): Age
 				socket.disconnect();
 			}
 
+			if (throttledUpdate) {
+				throttledUpdate.cancel();
+			}
+
 			socket = null;
 			logCallback = null;
+			throttledUpdate = null;
 		},
 		getAgents: () => agents,
 	};
