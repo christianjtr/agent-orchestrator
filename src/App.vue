@@ -16,7 +16,8 @@ const {
 	stopSimulation,
 	toggleBurstMode
 } = useAgentData({
-	initialAgentCount: 10
+	initialAgentCount: 10,
+	isBatchUpdate: false
 });
 
 function handleOnChange(value: boolean) {

@@ -8,6 +8,7 @@ import _throttle from "lodash/throttle";
 type LogCallback = (logEntry: LogEntry) => void;
 type StreamTickData = { event: string; timestamp: number };
 type ProcessNewLogFunction = (logEntry: LogEntry) => void;
+type ProcessNewBatchLogFunction = (logEntry: LogEntry[]) => void;
 
 export interface AgentFeedServiceInstance {
 	start: (callback: LogCallback, intervalMs?: number) => void;
@@ -17,12 +18,13 @@ export interface AgentFeedServiceInstance {
 
 const THROTTLE_INTERVAL_MS = 200;
 
-export function createAgentFeedService(opts: { initialAgentCount: number }): AgentFeedServiceInstance {
-	const { initialAgentCount } = opts;
+export function createAgentFeedService(opts: { initialAgentCount: number; isBatchUpdate?: boolean }): AgentFeedServiceInstance {
+	const { initialAgentCount, isBatchUpdate = false } = opts;
 
 	let socket: MockWebSocketInstance | null = null;
 	let logCallback: LogCallback | null = null;
 	let throttledUpdate: DebouncedFunc<ProcessNewLogFunction> | null = null;
+	let throttledBatchUpdate: DebouncedFunc<ProcessNewBatchLogFunction> | null = null;
 
 	const agents: Agent[] = generateRandomAgents(initialAgentCount);
 
@@ -40,15 +42,36 @@ export function createAgentFeedService(opts: { initialAgentCount: number }): Age
 		}
 	};
 
+	// --- BATCH UPDATE ---
+	const generateBatchUpdates = (agents: Agent[]): LogEntry[] => {
+		return agents.map((agent) => generateRandomLogEntry(agent));
+	};
+
+	const processBatchUpdates = (batchUpdates: LogEntry[]) => {
+		batchUpdates.forEach((newLogEntry) => {
+			processNewLog(newLogEntry);
+		});
+	};
+
 	const handleSocketMessage = (event: MessageEvent) => {
 		const data: StreamTickData = JSON.parse(event.data);
-		if (data.event === "tick" && throttledUpdate) {
-			const agentIndex = Math.floor(Math.random() * agents.length);
-			const agentToUpdate = agents[agentIndex];
 
-			if (agentToUpdate) {
-				const newLogEntry = generateRandomLogEntry(agentToUpdate);
-				throttledUpdate(newLogEntry);
+		if (data.event === "tick") {
+			// --- Single Log Mode ---
+			if (throttledUpdate) {
+				const agentIndex = Math.floor(Math.random() * agents.length);
+				const agentToUpdate = agents[agentIndex];
+
+				if (agentToUpdate) {
+					const newLogEntry = generateRandomLogEntry(agentToUpdate);
+					throttledUpdate(newLogEntry);
+				}
+			}
+
+			// --- Batch Update Mode ---
+			else if (throttledBatchUpdate) {
+				const batchUpdates = generateBatchUpdates(agents);
+				throttledBatchUpdate(batchUpdates);
 			}
 		}
 	};
@@ -57,10 +80,14 @@ export function createAgentFeedService(opts: { initialAgentCount: number }): Age
 		start: (callback: LogCallback, intervalMs?: number) => {
 			logCallback = callback;
 
-			throttledUpdate = _throttle(processNewLog, THROTTLE_INTERVAL_MS, {
-				leading: false,
-				trailing: true,
-			});
+			if (isBatchUpdate) {
+				throttledBatchUpdate = _throttle(processBatchUpdates, THROTTLE_INTERVAL_MS);
+			} else {
+				throttledUpdate = _throttle(processNewLog, THROTTLE_INTERVAL_MS, {
+					leading: false,
+					trailing: true,
+				});
+			}
 
 			socket = createMockWebSocket({ currentIntervalMs: intervalMs });
 
@@ -83,9 +110,14 @@ export function createAgentFeedService(opts: { initialAgentCount: number }): Age
 				throttledUpdate.cancel();
 			}
 
+			if (throttledBatchUpdate) {
+				throttledBatchUpdate.cancel();
+			}
+
 			socket = null;
 			logCallback = null;
 			throttledUpdate = null;
+			throttledBatchUpdate = null;
 		},
 		getAgents: () => agents,
 	};
