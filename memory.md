@@ -8,13 +8,13 @@ Integration support should primarily be self-service instrumentation/configurati
 
 ## Current milestone
 
-**Bootstrap v2 documentation and preserve the legacy demo.** The legacy commit is tagged `v0.1.0-demo`. New setup work is on `chore/project/bootstrap-v2`. No v2 application or ingestion implementation exists yet.
+**Phase 1 foundation.** The legacy demo is frozen at tag `v0.1.0-demo` and published. Phase 1 decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, in-memory spike storage, single-workspace tenancy-ready posture) are accepted in ADR 0001 and ADR 0002. No v2 application or ingestion code exists yet; the legacy `src/` will be replaced.
 
-## Proposed architecture
+## Architecture
 
-External runtime or mock → OTLP ingestion edge / OpenTelemetry Collector → validation, tenant binding, mapping and normalization → source-preserving storage and projections → query API / live updates → Vue console.
+External runtime or mock → OTLP/HTTP receiver (Node.js + TypeScript app in Phase 1; OpenTelemetry Collector as the later edge) → validation, tenant binding, mapping and normalization → source-preserving storage and projections → query API / live updates → Vue console.
 
-The Collector is a proposed standard protocol edge, not the product database or query API. Start with traces and OTLP/HTTP; add other signals and infrastructure only as justified. See `docs/architecture/overview.md` and proposed `docs/adr/0001-otlp-ingestion-architecture.md`.
+Phase 1 uses in-memory storage as a spike and binds every record to a server-side `workspace_id`/`project_id`. The Collector, a durable storage engine (PostgreSQL leading candidate), and the live-update transport are deferred. Start with traces and OTLP/HTTP; add other signals and infrastructure only as justified. See `docs/architecture/overview.md`, ADR 0001, and ADR 0002.
 
 ## Legacy modules
 
@@ -25,13 +25,14 @@ The Collector is a proposed standard protocol edge, not the product database or 
 - `src/generators/agentGenerators.ts`, `src/types/`: random demo data and minimal `Agent`/`LogEntry` types.
 - `src/composables/__tests__/useLogFiltering.test.ts`: the only test found during the initial assessment.
 
-Reuse the visual shell selectively. Replace the random generator/transport; refactor the data flow and domain types.
+Reference only: v2 replaces `src/` wholesale, so legacy findings are not being fixed. Do not copy the unsafe patterns found in the audit (user-regex filtering, `v-html` on telemetry, non-keyboard controls).
 
 ## Technology and decisions
 
 - Existing frontend: Vue 3, TypeScript, Vite, Tailwind CSS, Vitest, Biome, and Stylelint.
+- Backend runtime (Phase 1): Node.js + TypeScript, sharing pnpm/Vitest/Biome (ADR 0002).
 - Product scope is recorded in `docs/decisions/0001-product-scope.md`.
-- OTLP Collector architecture remains **Proposed**, not Accepted; no database, queue, or deployment topology has been chosen.
+- OTLP/HTTP trace ingestion is **Accepted** (ADR 0001), received by the app in Phase 1. Storage is **in-memory for the spike**; the durable engine, queue, and deployment topology remain open (ADR 0002).
 - Runtime capabilities differ by language and SDK version. Claude Agent SDK traces were documented as beta; verify profile-specific support before claiming it.
 - Agent presentation metadata (role, avatar, color, overrides) must remain separate from raw telemetry.
 
