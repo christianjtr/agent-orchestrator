@@ -1,0 +1,9 @@
+# Product and Technical Decisions
+
+Use concise records here for product scope, terminology, UX, and feature behavior that do not need a full architecture ADR.
+
+Record the decision, context, consequences, and date. Keep these records focused; do not use them as a task diary or duplicate the roadmap. Superseded decisions should link to the replacement.
+
+## Decisions
+
+- [0001 — Product scope and integration philosophy](0001-product-scope.md) — Accepted
