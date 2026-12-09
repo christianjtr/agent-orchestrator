@@ -1,0 +1,11 @@
+# Architecture Decision Records
+
+ADRs document consequential technical choices and their trade-offs.
+
+Each record includes a number, title, date, status (`Proposed`, `Accepted`, `Superseded`, or `Deprecated`), context, options, decision, consequences, and related records.
+
+Accepted ADRs are not silently rewritten. If a decision changes, create a new ADR and link the superseded record. Keep recommendations as `Proposed` until explicitly accepted.
+
+## Records
+
+- [0001 — OTLP ingestion architecture](0001-otlp-ingestion-architecture.md) — Proposed

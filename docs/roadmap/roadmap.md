@@ -1,0 +1,62 @@
+# Roadmap
+
+This roadmap describes proposed work for the new observability product. The legacy demo remains available at tag `v0.1.0-demo`. No v2 application implementation has started.
+
+## Milestone 0 — Preserve and establish the baseline
+
+**Status: Documentation bootstrap complete; baseline tooling follow-up remains.**
+
+- [x] Preserve the legacy commit with a demo tag.
+- [x] Establish project instructions, memory, handoff, and initial architecture/product records.
+- [x] Verify the legacy production build and current unit tests.
+- [ ] Resolve the pnpm ignored-build-script policy so frozen installation exits cleanly.
+- [ ] Decide how to handle the existing Biome and Stylelint baseline failures without mixing unrelated cleanup into ingestion work.
+
+## Phase 1 — Generic secure ingestion foundation
+
+**Goal:** prove end-to-end trace ingestion without relying on an external provider or framework.
+
+- Define project, data source, credential, trace/span, provenance, and health boundaries.
+- Add authenticated OTLP/HTTP trace ingestion and server-side tenant/source binding.
+- Add Collector-based reception with bounded processing; the application owns storage and queries.
+- Preserve source IDs and attributes; normalize only fields with known or configured meaning.
+- Add a deterministic mock runtime that exports telemetry through this same OTLP path.
+- Show received, rejected, processed, and last-seen health information.
+
+## Phase 2 — Self-service integrations
+
+**Goal:** let users connect runtimes by following tested setup profiles without changing Agent Orchestrator.
+
+- Add Integrations/Data Sources management and scoped credential lifecycle.
+- Add Generic OTLP setup and a connectivity/valid-telemetry wizard.
+- Add versioned capability profiles for Claude Agent SDK, OpenAI Agents SDK, and LangGraph by language.
+- Mark beta, unsupported, and unverified signal capabilities explicitly.
+- Add observed-attribute discovery and mapping preview.
+
+## Phase 3 — Agent identity and execution interpretation
+
+**Goal:** make traces useful as agent/subagent activity while preserving uncertainty.
+
+- Add versioned custom attribute mappings.
+- Build product-owned agent profiles separate from source telemetry.
+- Add automatic mapping suggestions and manual identity/avatar overrides.
+- Reconstruct executions and handoffs only from explicit or well-supported relationships.
+- Show provenance/confidence and gracefully fall back to trace/span views.
+- Add avatar configuration and event-driven visual transitions.
+
+## Phase 4 — More signals and operational hardening
+
+**Goal:** expand only where user needs and load measurements justify it.
+
+- Add metrics and log ingestion with per-signal privacy and retention controls.
+- Add configurable retention, stronger redaction, quotas, and backpressure.
+- Introduce durable queueing or horizontal scaling if reliability/volume requires it.
+- Add workflow graph and analytics views when collected telemetry supports them.
+- Evaluate cost estimates from available usage attributes; label them as estimates.
+
+## Not yet decided
+
+- Storage engine, queue, deployment topology, workspace model, and expected throughput.
+- Reprocessing behavior after a mapping changes.
+- Which language/runtime version is the first integration target.
+- Which avatar upload formats and storage limits to support.
