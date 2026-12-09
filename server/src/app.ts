@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { ServerConfig } from "./config.ts";
 import { InvalidPayloadError, normalizeTraceRequest, type TelemetrySource } from "./otlp.ts";
+import { decodeTraceRequest } from "./otlp-protobuf.ts";
 import { TraceStore } from "./store.ts";
 
 declare module "fastify" {
@@ -22,6 +23,9 @@ export function buildServer(config: ServerConfig): FastifyInstance {
 	};
 	const app = Fastify({ bodyLimit: config.maxBodyBytes });
 	app.decorate("traceStore", store);
+	app.addContentTypeParser("application/x-protobuf", { parseAs: "buffer" }, (_request, body, done) => {
+		done(null, body);
+	});
 
 	app.get("/health", async () => ({
 		status: "ok",
@@ -48,9 +52,22 @@ export function buildServer(config: ServerConfig): FastifyInstance {
 		}
 
 		const receivedAt = new Date().toISOString();
+		let payload: unknown = request.body;
+		if (isProtobuf(request.headers["content-type"])) {
+			try {
+				if (!Buffer.isBuffer(payload)) {
+					throw new Error("Expected a protobuf body");
+				}
+				payload = decodeTraceRequest(payload);
+			} catch {
+				store.recordRequest(false);
+				return reply.code(400).send({ error: "invalid_payload", message: "Invalid OTLP protobuf payload" });
+			}
+		}
+
 		let result: ReturnType<typeof normalizeTraceRequest>;
 		try {
-			result = normalizeTraceRequest(request.body, source, receivedAt);
+			result = normalizeTraceRequest(payload, source, receivedAt);
 		} catch (error) {
 			if (error instanceof InvalidPayloadError) {
 				store.recordRequest(false);
@@ -95,4 +112,8 @@ function readLimit(raw: string | undefined): number {
 		return DEFAULT_QUERY_LIMIT;
 	}
 	return Math.min(Math.max(value, 1), MAX_QUERY_LIMIT);
+}
+
+function isProtobuf(contentType: string | undefined): boolean {
+	return contentType?.split(";")[0].trim().toLowerCase() === "application/x-protobuf";
 }
