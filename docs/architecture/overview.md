@@ -1,6 +1,6 @@
 # Architecture Overview
 
-**Status: Decided for Phase 1; not implemented.** The current repository is still the frozen frontend demo. ADR 0001 and ADR 0002 record the accepted direction; no ingestion service exists yet.
+**Status: Phase 1 in progress.** The legacy frontend remains frozen. A Node.js + TypeScript receiver, in-memory store, health endpoint, and deterministic mock exist under `server/`; there is no UI integration or durable storage yet.
 
 ## Product boundary
 
@@ -29,7 +29,7 @@ User runtime + OTel/OpenInference instrumentation
              Vue observability UI
 ```
 
-Phase 1 targets the diagram with the Node.js + TypeScript application receiving OTLP/HTTP directly and in-memory storage. The Collector, a durable storage engine, and the live-update transport are deferred (ADR 0002).
+Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and in-memory storage, and the deterministic mock posts through it. The Collector, a durable storage engine, protobuf, and the live-update transport are deferred (ADR 0002).
 
 ## Responsibilities
 
@@ -39,7 +39,7 @@ Profiles explain supported instrumentation, runtime/language versions, enabled s
 
 ### Ingestion edge
 
-An OpenTelemetry Collector is the target OTLP receiver and generic processing edge. For Phase 1, the Node.js application exposes the authenticated OTLP/HTTP receiver directly; the Collector is added when gRPC, shared batching, or load justifies it (ADR 0001). A Collector can receive standard signals and apply bounded processing such as batching, memory limits, and configured redaction. It does not provide Agent Orchestrator's tenant-aware connection management, persistent query model, mapping UI, or product API.
+An OpenTelemetry Collector is the target OTLP receiver and generic processing edge. For Phase 1, the Node.js application in `server/` exposes the authenticated OTLP/HTTP receiver directly; the Collector is added when gRPC, shared batching, or load justifies it (ADR 0001). A Collector can receive standard signals and apply bounded processing such as batching, memory limits, and configured redaction. It does not provide Agent Orchestrator's tenant-aware connection management, persistent query model, mapping UI, or product API.
 
 Each credential must be resolved server-side to a trusted project, workspace, and data source. Do not trust tenant IDs supplied in OTLP resource attributes. Start with traces; add metrics/logs when retention, query, and privacy requirements are defined.
 
@@ -49,7 +49,7 @@ The application processing layer validates and preserves source identity/attribu
 
 The system should distinguish receipt at the edge from successful normalization and persistence. Health is based on valid telemetry arriving and being processed, not merely endpoint reachability.
 
-Phase 1 stores traces in memory and binds every record to a server-side `workspace_id`/`project_id`. It is a spike, not durable storage; the durable engine is a separate decision (ADR 0002).
+Phase 1 stores traces in memory and binds every record to a server-side `workspace_id`/`project_id` in `server/src/store.ts`. It is a spike, not durable storage; the durable engine is a separate decision (ADR 0002).
 
 ### Frontend
 
@@ -91,7 +91,8 @@ The legacy demo is frozen at tag `v0.1.0-demo`. Its `src/` is replaced wholesale
 
 - Collector topology and per-source authentication implementation (deferred past Phase 1).
 - Durable storage engine (PostgreSQL is the leading candidate), retention, and whether/when a durable queue is required.
-- Exact normalized span projection and mapping migration/reprocessing behavior.
+- OTLP protobuf/gRPC encoding and the exact normalized span projection.
+- Mapping migration/reprocessing behavior after a mapping changes.
 - Multi-workspace/project provisioning and isolation beyond the Phase 1 single-workspace posture.
 - Live-update transport from backend to the Vue console.
 - Profile capability matrix by framework, SDK version, and language.
