@@ -8,13 +8,13 @@ Integration support should primarily be self-service instrumentation/configurati
 
 ## Current milestone
 
-**Phase 1 foundation.** The legacy demo is frozen at tag `v0.1.0-demo` and published. Phase 1 decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, in-memory spike storage, single-workspace tenancy-ready posture) are accepted in ADR 0001 and ADR 0002. No v2 application or ingestion code exists yet; the legacy `src/` will be replaced.
+**Phase 1 ingestion foundation.** The legacy demo is frozen at tag `v0.1.0-demo` and published. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, in-memory spike storage, single-workspace tenancy-ready posture) are accepted in ADR 0001 and ADR 0002. A minimal receiver, in-memory store, health endpoint, and deterministic mock exist under `server/`; no UI integration or durable storage yet. The legacy `src/` will be replaced.
 
 ## Architecture
 
 External runtime or mock → OTLP/HTTP receiver (Node.js + TypeScript app in Phase 1; OpenTelemetry Collector as the later edge) → validation, tenant binding, mapping and normalization → source-preserving storage and projections → query API / live updates → Vue console.
 
-Phase 1 uses in-memory storage as a spike and binds every record to a server-side `workspace_id`/`project_id`. The Collector, a durable storage engine (PostgreSQL leading candidate), and the live-update transport are deferred. Start with traces and OTLP/HTTP; add other signals and infrastructure only as justified. See `docs/architecture/overview.md`, ADR 0001, and ADR 0002.
+Phase 1 uses in-memory storage as a spike and binds every record to a server-side `workspace_id`/`project_id`. Implemented in `server/`: Fastify 5 receiver at `POST /v1/traces` (OTLP/HTTP JSON, Bearer token), minimal span normalization, capped store, `GET /health`, and a deterministic mock that posts through the same endpoint. The Collector, durable storage (PostgreSQL leading candidate), protobuf, and the live-update transport are deferred. See `docs/architecture/overview.md`, ADR 0001, and ADR 0002.
 
 ## Legacy modules
 
@@ -30,13 +30,15 @@ Reference only: v2 replaces `src/` wholesale, so legacy findings are not being f
 ## Technology and decisions
 
 - Existing frontend: Vue 3, TypeScript, Vite, Tailwind CSS, Vitest, Biome, and Stylelint.
-- Backend runtime (Phase 1): Node.js + TypeScript, sharing pnpm/Vitest/Biome (ADR 0002).
+- Backend runtime (Phase 1): Node.js + TypeScript with Fastify 5, sharing pnpm/Vitest/Biome (ADR 0002). Node is pinned to 24 LTS via `.nvmrc`; Fastify 5 supports Node 20/22/24/26.
 - Product scope is recorded in `docs/decisions/0001-product-scope.md`.
 - OTLP/HTTP trace ingestion is **Accepted** (ADR 0001), received by the app in Phase 1. Storage is **in-memory for the spike**; the durable engine, queue, and deployment topology remain open (ADR 0002).
 - Runtime capabilities differ by language and SDK version. Claude Agent SDK traces were documented as beta; verify profile-specific support before claiming it.
 - Agent presentation metadata (role, avatar, color, overrides) must remain separate from raw telemetry.
 
-## Commands declared by the legacy package
+## Commands
+
+Legacy frontend scripts:
 
 - `pnpm dev`
 - `pnpm build`
@@ -46,9 +48,20 @@ Reference only: v2 replaces `src/` wholesale, so legacy findings are not being f
 - `pnpm check`
 - `pnpm docker:build`
 
-These are package scripts; their latest validation is recorded below. Dependencies are now linked in `node_modules`, although the frozen install exited nonzero because pnpm blocked an `esbuild` build script.
+Phase 1 server scripts:
 
-## Baseline validation
+- `pnpm server:start` — run the receiver from TypeScript on Node 24.
+- `pnpm server:dev` — watch mode.
+- `pnpm server:mock` — send the deterministic mock through the receiver.
+- `pnpm server:test` — server tests.
+- `pnpm server:typecheck` — `tsc --noEmit`.
+- `pnpm lint:server` — Biome over `server/`.
+
+Dependencies are linked in `node_modules`, although installs still exit nonzero because pnpm blocks an `esbuild` build script.
+
+## Validation
+
+### Legacy baseline (frozen; not re-run)
 
 - `pnpm install --frozen-lockfile`: exit 1 with `ERR_PNPM_IGNORED_BUILDS` for `esbuild@0.25.12`; the lockfile stayed unchanged and dependencies were linked.
 - `pnpm test --run`: passed, 1 file / 2 tests.
@@ -56,11 +69,20 @@ These are package scripts; their latest validation is recorded below. Dependenci
 - `pnpm lint`: failed; Biome reported an internal parser panic in `src/components/AgentStatusBoard.vue`, alongside diagnostics in legacy source.
 - `pnpm lint:css`: failed with 37 existing style errors across `src/styles/_theme.css`, `_variables.css`, and `style.css`.
 
+### Phase 1 server (2026-12-09)
+
+- `pnpm server:typecheck`: passed.
+- `pnpm server:test`: passed, 2 files / 8 tests.
+- `pnpm lint:server`: passed (8 files).
+- `pnpm test --run`: passed, 3 files / 10 tests (legacy + server).
+- `pnpm build`: passed.
+- End-to-end CLI: server started, mock returned `200 {}`, health reported 3 stored spans bound to the configured source.
+
 ## Known constraints and open questions
 
-- The legacy `Dockerfile` serves only static frontend assets; there is no backend, ingestion, persistence, auth, or multi-tenancy.
-- The legacy build and current unit test pass; lint baselines are not clean.
+- The legacy `Dockerfile` serves only static frontend assets. The Phase 1 `server/` adds OTLP ingestion, bearer auth, and an in-memory store, but no durable persistence, multi-tenancy UI, or deployment container.
+- The legacy build and current unit test pass; legacy lint baselines are not clean.
 - The current 200 ms throttle discards intermediate updates; random events are not a realistic multi-agent simulation.
-- Decide deployment/tenant scale, storage, retention, credential lookup/revocation, and whether to introduce durable queueing after the ingestion spike.
+- Decide deployment/tenant scale, durable storage, retention, credential lookup/revocation, and whether to introduce durable queueing after the ingestion spike.
 - Verify instrumentation per runtime and language, especially direct Claude API and LangGraph JS.
 - Keep raw prompt and tool content off by default; define redaction and retention before production ingestion.

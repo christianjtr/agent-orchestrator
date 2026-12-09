@@ -1,0 +1,39 @@
+export interface ServerConfig {
+	ingestToken: string;
+	workspaceId: string;
+	projectId: string;
+	dataSourceId: string;
+	maxBodyBytes: number;
+	maxSpans: number;
+	host: string;
+	port: number;
+}
+
+const DEFAULT_MAX_BODY_BYTES = 5 * 1024 * 1024;
+const DEFAULT_MAX_SPANS = 10_000;
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
+	const ingestToken = env.AO_INGEST_TOKEN;
+	if (!ingestToken) {
+		throw new Error("AO_INGEST_TOKEN is required");
+	}
+
+	return {
+		ingestToken,
+		workspaceId: env.AO_WORKSPACE_ID ?? "workspace-local",
+		projectId: env.AO_PROJECT_ID ?? "project-default",
+		dataSourceId: env.AO_DATA_SOURCE_ID ?? "datasource-default",
+		maxBodyBytes: positiveInt(env.AO_MAX_BODY_BYTES, DEFAULT_MAX_BODY_BYTES),
+		maxSpans: positiveInt(env.AO_MAX_SPANS, DEFAULT_MAX_SPANS),
+		host: env.AO_HOST ?? "127.0.0.1",
+		port: positiveInt(env.AO_PORT, 4318),
+	};
+}
+
+function positiveInt(raw: string | undefined, fallback: number): number {
+	if (!raw) {
+		return fallback;
+	}
+	const value = Number.parseInt(raw, 10);
+	return Number.isFinite(value) && value > 0 ? value : fallback;
+}

@@ -1,0 +1,75 @@
+import { timingSafeEqual } from "node:crypto";
+import Fastify, { type FastifyInstance } from "fastify";
+import type { ServerConfig } from "./config.ts";
+import { InvalidPayloadError, normalizeTraceRequest, type TelemetrySource } from "./otlp.ts";
+import { TraceStore } from "./store.ts";
+
+declare module "fastify" {
+	interface FastifyInstance {
+		traceStore: TraceStore;
+	}
+}
+
+export function buildServer(config: ServerConfig): FastifyInstance {
+	const store = new TraceStore(config.maxSpans);
+	const source: TelemetrySource = {
+		workspaceId: config.workspaceId,
+		projectId: config.projectId,
+		dataSourceId: config.dataSourceId,
+	};
+	const app = Fastify({ bodyLimit: config.maxBodyBytes });
+	app.decorate("traceStore", store);
+
+	app.get("/health", async () => ({
+		status: "ok",
+		source,
+		counters: { ...store.counters, storedSpans: store.storedSpans },
+	}));
+
+	app.post("/v1/traces", async (request, reply) => {
+		if (!isAuthorized(request.headers.authorization, config.ingestToken)) {
+			store.recordRequest(false);
+			return reply.code(401).send({ error: "unauthorized" });
+		}
+
+		const receivedAt = new Date().toISOString();
+		let result: ReturnType<typeof normalizeTraceRequest>;
+		try {
+			result = normalizeTraceRequest(request.body, source, receivedAt);
+		} catch (error) {
+			if (error instanceof InvalidPayloadError) {
+				store.recordRequest(false);
+				return reply.code(400).send({ error: "invalid_payload", message: error.message });
+			}
+			throw error;
+		}
+
+		store.add(result.spans);
+		store.recordRequest(true);
+		store.recordRejectedSpans(result.rejected);
+
+		if (result.rejected > 0) {
+			return reply.code(200).send({
+				partialSuccess: {
+					rejectedSpans: result.rejected,
+					errorMessage: "Some spans were invalid and were not stored.",
+				},
+			});
+		}
+
+		// OTLP/HTTP success response: an empty ExportTraceServiceResponse.
+		return reply.code(200).send({});
+	});
+
+	return app;
+}
+
+function isAuthorized(header: string | undefined, expectedToken: string): boolean {
+	const prefix = "Bearer ";
+	if (!header?.startsWith(prefix)) {
+		return false;
+	}
+	const provided = Buffer.from(header.slice(prefix.length));
+	const expected = Buffer.from(expectedToken);
+	return provided.length === expected.length && timingSafeEqual(provided, expected);
+}
