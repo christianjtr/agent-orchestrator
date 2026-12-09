@@ -121,6 +121,20 @@ describe("OTLP/HTTP ingestion", () => {
 		expect(app.traceStore.counters.rejectedSpans).toBe(1);
 	});
 
+	it("rejects spans whose timestamps are not numeric", async () => {
+		const app = makeServer();
+		const response = await app.inject({
+			method: "POST",
+			url: "/v1/traces",
+			headers: { authorization: "Bearer test-token" },
+			payload: payloadWithSpans([{ ...validSpan, startTimeUnixNano: "yesterday" }, { ...validSpan, spanId: "c".repeat(16), startTimeUnixNano: "1".repeat(21) }]),
+		});
+
+		expect(response.statusCode).toBe(200);
+		expect(response.json()).toMatchObject({ partialSuccess: { rejectedSpans: 2 } });
+		expect(app.traceStore.storedSpans).toBe(0);
+	});
+
 	it("bounds stored spans to maxSpans and drops the oldest", async () => {
 		const app = makeServer({ maxSpans: 2 });
 		const response = await app.inject({

@@ -164,10 +164,10 @@ function normalizeSpan(raw: unknown, source: TelemetrySource, receivedAt: string
 }
 
 function timestamp(value: unknown): string | null {
-	if (typeof value === "string" && value.length > 0) {
+	if (typeof value === "string" && /^\d{1,20}$/.test(value)) {
 		return value;
 	}
-	if (typeof value === "number" && Number.isFinite(value)) {
+	if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) {
 		return String(value);
 	}
 	return null;

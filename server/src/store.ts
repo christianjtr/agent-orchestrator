@@ -1,5 +1,12 @@
 import type { StoredSpan } from "./otlp.ts";
 
+export interface TraceSummary {
+	traceId: string;
+	startTimeUnixNano: string;
+	endTimeUnixNano: string;
+	spans: StoredSpan[];
+}
+
 export interface StoreCounters {
 	acceptedRequests: number;
 	rejectedRequests: number;
@@ -51,6 +58,37 @@ export class TraceStore {
 		this.#counters.rejectedSpans += count;
 	}
 
+	/** Groups stored spans by trace, newest trace first. Spans inside a trace are ordered by start time. */
+	traces(limit: number): TraceSummary[] {
+		const groups = new Map<string, StoredSpan[]>();
+		for (const span of this.#spans) {
+			const group = groups.get(span.traceId);
+			if (group) {
+				group.push(span);
+			} else {
+				groups.set(span.traceId, [span]);
+			}
+		}
+
+		return [...groups.entries()]
+			.map(([traceId, spans]) => {
+				let start = spans[0].startTimeUnixNano;
+				let end = spans[0].endTimeUnixNano;
+				for (const span of spans) {
+					if (compareNano(span.startTimeUnixNano, start) < 0) {
+						start = span.startTimeUnixNano;
+					}
+					if (compareNano(span.endTimeUnixNano, end) > 0) {
+						end = span.endTimeUnixNano;
+					}
+				}
+				spans.sort((a, b) => compareNano(a.startTimeUnixNano, b.startTimeUnixNano));
+				return { traceId, startTimeUnixNano: start, endTimeUnixNano: end, spans };
+			})
+			.sort((a, b) => compareNano(b.startTimeUnixNano, a.startTimeUnixNano))
+			.slice(0, limit);
+	}
+
 	get spans(): readonly StoredSpan[] {
 		return this.#spans;
 	}
@@ -62,4 +100,10 @@ export class TraceStore {
 	get counters(): Readonly<StoreCounters> {
 		return { ...this.#counters };
 	}
+}
+
+function compareNano(a: string, b: string): number {
+	const left = BigInt(a);
+	const right = BigInt(b);
+	return left < right ? -1 : left > right ? 1 : 0;
 }

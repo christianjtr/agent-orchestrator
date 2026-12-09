@@ -1,6 +1,6 @@
 # Architecture Overview
 
-**Status: Phase 1 in progress.** The legacy frontend remains frozen. A Node.js + TypeScript receiver, in-memory store, health endpoint, and deterministic mock exist under `server/`; there is no UI integration or durable storage yet.
+**Status: Phase 1 in progress.** A Node.js + TypeScript receiver, in-memory store, query API, health endpoint, deterministic mock, and a minimal Vue trace console exist. Storage is not durable.
 
 ## Product boundary
 
@@ -29,7 +29,7 @@ User runtime + OTel/OpenInference instrumentation
              Vue observability UI
 ```
 
-Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and in-memory storage, and the deterministic mock posts through it. The Collector, a durable storage engine, protobuf, and the live-update transport are deferred (ADR 0002).
+Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and in-memory storage, the deterministic mock posts through it, and the Vue console reads `GET /v1/traces` and renders a span tree. The Collector, a durable storage engine, protobuf, and the live-update transport are deferred (ADR 0002).
 
 ## Responsibilities
 
@@ -53,7 +53,7 @@ Phase 1 stores traces in memory and binds every record to a server-side `workspa
 
 ### Frontend
 
-The Vue console will provide Integrations/Data Sources, agent overview, activity, execution/trace exploration, and agent presentation settings. Use a span tree when parent-child telemetry exists; only render a workflow graph when enough explicit topology is present. GSAP animations must be driven by real events/state and must not imply missing relationships.
+The Vue console provides trace exploration in Phase 1: a trace list plus a span tree with status, timing, and attributes. Integrations/Data Sources, agent overview, activity, execution interpretation, and agent presentation settings come later. Use a span tree when parent-child telemetry exists; only render a workflow graph when enough explicit topology is present. GSAP animations must be driven by real events/state and must not imply missing relationships.
 
 ## Canonical concepts
 
@@ -77,6 +77,7 @@ The mock uses named scenarios such as success, handoff, retry, delay, and failur
 ## Security and operations
 
 - Ingestion credentials are separate from model-provider credentials, scoped per source, revocable, and never included in browser bundles.
+- The Phase 1 query endpoint is unauthenticated unless `AO_QUERY_TOKEN` is set; the server binds `127.0.0.1` by default and the console does not embed tokens.
 - Bind tenant identity from authenticated connection metadata; isolate every query and stored record by tenant/source.
 - Apply TLS, request and decompressed-payload limits, quotas, rate limits, redaction, retention, and bounded backpressure.
 - Do not store prompt/response/tool payloads by default.

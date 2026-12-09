@@ -13,26 +13,7 @@
 		"noUnusedParameters": true,
 		"erasableSyntaxOnly": true,
 		"noFallthroughCasesInSwitch": true,
-		"noUncheckedSideEffectImports": true,
-
-		"baseUrl": ".",
-
-		"paths": {
-            "@app-types/*": ["src/types/*"],
-			"@assets": ["src/assets"],
-            "@assets/*": ["src/assets/*"],
-            "@components": ["src/components"],
-            "@components/*": ["src/components/*"],
-			"@composables/*": ["src/composables/*"],
-			"@generators/*": ["src/generators/*"],
-			"@infrastructure/*": ["src/infrastructure/*"],
-            "@layout": ["src/layout"],
-			"@layout/*": ["src/layout/*"],
-            "@services/*": ["src/services/*"],
-			"@styles/*": ["src/styles/*"],
-			"@utils": ["src/utils/*"],
-            "@utils/*": ["src/utils/*"]
-        },
+		"noUncheckedSideEffectImports": true
 	},
 	"include": ["src/**/*.ts", "src/**/*.vue"],
 	"exclude": ["dist"]

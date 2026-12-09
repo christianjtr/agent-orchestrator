@@ -4,7 +4,7 @@
 	"version": "1.0.0",
 	"type": "module",
 	"author": "Christian José Torrealba Rondón",
-	"description": "Dashboard to monitor AI Agents in real-time (Example)",
+	"description": "Observability console for multi-agent telemetry (Phase 1)",
 	"scripts": {
 		"dev": "vite",
 		"build": "vue-tsc -b && vite build",

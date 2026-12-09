@@ -1,0 +1,53 @@
+export interface OtlpAttributeValue {
+	stringValue?: string;
+	boolValue?: boolean;
+	intValue?: string | number;
+	doubleValue?: number;
+	arrayValue?: { values?: OtlpAttributeValue[] };
+	kvlistValue?: { values?: OtlpAttribute[] };
+	bytesValue?: string;
+}
+
+export interface OtlpAttribute {
+	key?: string;
+	value?: OtlpAttributeValue;
+}
+
+export interface StoredSpan {
+	workspaceId: string;
+	projectId: string;
+	dataSourceId: string;
+	traceId: string;
+	spanId: string;
+	parentSpanId: string | null;
+	name: string;
+	kind: number | string | null;
+	startTimeUnixNano: string;
+	endTimeUnixNano: string;
+	status: { code: number | string | null; message: string | null };
+	resourceAttributes: OtlpAttribute[];
+	scope: { name: string | null; version: string | null };
+	attributes: OtlpAttribute[];
+	receivedAt: string;
+}
+
+export interface TraceSummary {
+	traceId: string;
+	startTimeUnixNano: string;
+	endTimeUnixNano: string;
+	spans: StoredSpan[];
+}
+
+export interface StoreCounters {
+	acceptedRequests: number;
+	rejectedRequests: number;
+	acceptedSpans: number;
+	rejectedSpans: number;
+	lastSeenAt: string | null;
+	storedSpans: number;
+}
+
+export interface TracesResponse {
+	traces: TraceSummary[];
+	counters: StoreCounters;
+}

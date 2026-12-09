@@ -10,6 +10,9 @@ declare module "fastify" {
 	}
 }
 
+const DEFAULT_QUERY_LIMIT = 100;
+const MAX_QUERY_LIMIT = 500;
+
 export function buildServer(config: ServerConfig): FastifyInstance {
 	const store = new TraceStore(config.maxSpans);
 	const source: TelemetrySource = {
@@ -25,6 +28,18 @@ export function buildServer(config: ServerConfig): FastifyInstance {
 		source,
 		counters: { ...store.counters, storedSpans: store.storedSpans },
 	}));
+
+	app.get("/v1/traces", async (request, reply) => {
+		if (config.queryToken && !isAuthorized(request.headers.authorization, config.queryToken)) {
+			return reply.code(401).send({ error: "unauthorized" });
+		}
+
+		const limit = readLimit((request.query as { limit?: string }).limit);
+		return {
+			traces: store.traces(limit),
+			counters: { ...store.counters, storedSpans: store.storedSpans },
+		};
+	});
 
 	app.post("/v1/traces", async (request, reply) => {
 		if (!isAuthorized(request.headers.authorization, config.ingestToken)) {
@@ -72,4 +87,12 @@ function isAuthorized(header: string | undefined, expectedToken: string): boolea
 	const provided = Buffer.from(header.slice(prefix.length));
 	const expected = Buffer.from(expectedToken);
 	return provided.length === expected.length && timingSafeEqual(provided, expected);
+}
+
+function readLimit(raw: string | undefined): number {
+	const value = raw ? Number.parseInt(raw, 10) : Number.NaN;
+	if (!Number.isFinite(value)) {
+		return DEFAULT_QUERY_LIMIT;
+	}
+	return Math.min(Math.max(value, 1), MAX_QUERY_LIMIT);
 }
