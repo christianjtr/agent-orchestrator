@@ -1,5 +1,7 @@
 export interface ServerConfig {
 	ingestToken: string;
+	/** When set, GET /v1/traces requires this bearer token. Unset for the local Phase 1 console. */
+	queryToken?: string;
 	workspaceId: string;
 	projectId: string;
 	dataSourceId: string;
@@ -20,6 +22,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
 
 	return {
 		ingestToken,
+		queryToken: env.AO_QUERY_TOKEN,
 		workspaceId: env.AO_WORKSPACE_ID ?? "workspace-local",
 		projectId: env.AO_PROJECT_ID ?? "project-default",
 		dataSourceId: env.AO_DATA_SOURCE_ID ?? "datasource-default",

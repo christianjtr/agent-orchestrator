@@ -8,13 +8,13 @@ Integration support should primarily be self-service instrumentation/configurati
 
 ## Current milestone
 
-**Phase 1 ingestion foundation.** The legacy demo is frozen at tag `v0.1.0-demo` and published. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, in-memory spike storage, single-workspace tenancy-ready posture) are accepted in ADR 0001 and ADR 0002. A minimal receiver, in-memory store, health endpoint, and deterministic mock exist under `server/`; no UI integration or durable storage yet. The legacy `src/` will be replaced.
+**Phase 1 trace console.** The legacy demo is frozen at tag `v0.1.0-demo` and published. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, in-memory spike storage, single-workspace tenancy-ready posture) are accepted in ADR 0001 and ADR 0002. Phase 1 now includes a receiver, in-memory store, query API, health endpoint, deterministic mock, and a minimal Vue trace console that replaces the legacy `src/`. Durable storage, protobuf, and live updates are pending.
 
 ## Architecture
 
 External runtime or mock → OTLP/HTTP receiver (Node.js + TypeScript app in Phase 1; OpenTelemetry Collector as the later edge) → validation, tenant binding, mapping and normalization → source-preserving storage and projections → query API / live updates → Vue console.
 
-Phase 1 uses in-memory storage as a spike and binds every record to a server-side `workspace_id`/`project_id`. Implemented in `server/`: Fastify 5 receiver at `POST /v1/traces` (OTLP/HTTP JSON, Bearer token), minimal span normalization, capped store, `GET /health`, and a deterministic mock that posts through the same endpoint. The Collector, durable storage (PostgreSQL leading candidate), protobuf, and the live-update transport are deferred. See `docs/architecture/overview.md`, ADR 0001, and ADR 0002.
+Phase 1 uses in-memory storage as a spike and binds every record to a server-side `workspace_id`/`project_id`. Implemented in `server/`: Fastify 5 receiver at `POST /v1/traces` (OTLP/HTTP JSON, Bearer token), minimal span normalization, capped store, `GET /v1/traces` query API, `GET /health`, and a deterministic mock that posts through the same endpoint. The Vue console in `src/` lists traces and renders a span tree with status, timing, and attributes. The Collector, durable storage (PostgreSQL leading candidate), protobuf, and the live-update transport are deferred. See `docs/architecture/overview.md`, ADR 0001, and ADR 0002.
 
 ## Legacy modules
 
@@ -78,11 +78,22 @@ Dependencies are linked in `node_modules`, although installs still exit nonzero 
 - `pnpm build`: passed.
 - End-to-end CLI: server started, mock returned `200 {}`, health reported 3 stored spans bound to the configured source.
 
+### Phase 1 trace console (2026-12-09)
+
+- `pnpm server:typecheck`: passed.
+- `pnpm server:test`: passed, 3 files / 13 tests.
+- `pnpm lint:server`: passed (9 files).
+- `pnpm test --run`: passed, 4 files / 18 tests.
+- `pnpm build`: passed.
+- `pnpm lint`: passed over the new `src/`.
+- `pnpm lint:css`: passed over `src/styles.css`.
+- End-to-end: mock ingested 3 spans; `GET /v1/traces` returned them grouped and ordered; the same response came through the Vite dev proxy.
+
 ## Known constraints and open questions
 
-- The legacy `Dockerfile` serves only static frontend assets. The Phase 1 `server/` adds OTLP ingestion, bearer auth, and an in-memory store, but no durable persistence, multi-tenancy UI, or deployment container.
-- The legacy build and current unit test pass; legacy lint baselines are not clean.
-- The current 200 ms throttle discards intermediate updates; random events are not a realistic multi-agent simulation.
+- The legacy `Dockerfile` serves only static frontend assets. The Phase 1 `server/` adds OTLP ingestion, bearer auth, an in-memory store, and a query API, but no durable persistence or deployment container.
+- The console refreshes on demand; it has no polling, live-update transport, or workflow graph.
+- `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set; the server binds `127.0.0.1` by default and the console does not embed tokens.
 - Decide deployment/tenant scale, durable storage, retention, credential lookup/revocation, and whether to introduce durable queueing after the ingestion spike.
 - Verify instrumentation per runtime and language, especially direct Claude API and LangGraph JS.
 - Keep raw prompt and tool content off by default; define redaction and retention before production ingestion.

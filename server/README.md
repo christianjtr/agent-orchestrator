@@ -18,13 +18,17 @@ pnpm server:mock
 ## Endpoints
 
 - `POST /v1/traces` — OTLP/HTTP JSON (`Authorization: Bearer <AO_INGEST_TOKEN>`).
+- `GET /v1/traces` — stored traces grouped by trace ID, newest first (`?limit=`, default 100, max 500).
 - `GET /health` — source binding and received/rejected/processed counters.
+
+The Phase 1 console (`pnpm dev`) reads `GET /v1/traces` through Vite's dev proxy.
 
 ## Environment
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `AO_INGEST_TOKEN` | required | Bearer token for ingestion. |
+| `AO_QUERY_TOKEN` | unset | When set, `GET /v1/traces` requires this bearer token. Leave unset for the local console. |
 | `AO_WORKSPACE_ID` | `workspace-local` | Workspace bound server-side. |
 | `AO_PROJECT_ID` | `project-default` | Project bound server-side. |
 | `AO_DATA_SOURCE_ID` | `datasource-default` | Data source bound server-side. |
@@ -38,5 +42,6 @@ pnpm server:mock
 ## Limits
 
 - JSON encoding only; protobuf and gRPC are not accepted yet.
-- No durable storage, queue, Collector, or UI integration.
+- No durable storage, queue, or Collector.
+- The console does not embed a query token. `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set; the server binds `127.0.0.1` by default.
 - Client-supplied tenant attributes are preserved as telemetry but never used for tenant binding.
