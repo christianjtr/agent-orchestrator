@@ -53,7 +53,7 @@ docs/       Architecture, ADRs, product decisions, roadmap
 
 ## Limits
 
-- OTLP/HTTP JSON only; protobuf and gRPC are not accepted.
+- OTLP/HTTP JSON and protobuf; the gRPC transport is not accepted.
 - In-memory storage: data is lost on restart and capped by `AO_MAX_SPANS`.
 - No Collector, durable storage, live updates, or production deployment.
 - Ingestion requires `AO_INGEST_TOKEN`; `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set. The server binds `127.0.0.1` by default.

@@ -16,17 +16,18 @@ This roadmap describes work for the observability product. The legacy demo remai
 
 **Goal:** prove end-to-end trace ingestion without relying on an external provider or framework.
 
-**Status: receiver, query API, trace console, mock, and health counters implemented; protobuf and durable storage pending.**
+**Status: receiver (JSON + protobuf), query API, trace console, mock, and health counters implemented; gRPC and durable storage pending.**
 
 Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace ingestion received by a Node.js + TypeScript app, in-memory spike storage, and a single-workspace, tenancy-ready posture.
 
 - [x] Define minimal source, credential, trace/span, and health boundaries.
-- [x] Add authenticated OTLP/HTTP JSON trace ingestion and server-side tenant/source binding in the app.
+- [x] Add OTLP/HTTP JSON trace ingestion and server-side tenant/source binding in the app.
+- [x] Accept OTLP/HTTP protobuf trace encoding.
+- [ ] Add the OTLP gRPC transport.
 - [x] Preserve source IDs and attributes; normalize a minimal supported field set.
 - [x] Add a deterministic mock runtime that exports telemetry through the same authenticated OTLP path.
 - [x] Show received, rejected, processed, and last-seen health information.
 - [x] Expose stored traces to the console and render the span tree.
-- [ ] Add OTLP protobuf/gRPC support.
 - [ ] Replace in-memory storage with a durable engine.
 
 ## Phase 2 — Self-service integrations

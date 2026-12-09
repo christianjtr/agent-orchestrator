@@ -1,6 +1,6 @@
 # Ingestion Server (Phase 1)
 
-Node.js + TypeScript + Fastify 5. Receives OTLP/HTTP JSON traces, binds the source server-side from the bearer token, and stores spans in memory. This is a Phase 1 spike: storage is **not durable**.
+Node.js + TypeScript + Fastify 5. Receives OTLP/HTTP traces encoded as JSON or protobuf, binds the source server-side from the bearer token, and stores spans in memory. This is a Phase 1 spike: storage is **not durable**.
 
 ## Run
 
@@ -17,7 +17,7 @@ pnpm server:mock
 
 ## Endpoints
 
-- `POST /v1/traces` — OTLP/HTTP JSON (`Authorization: Bearer <AO_INGEST_TOKEN>`).
+- `POST /v1/traces` — OTLP/HTTP traces (`Authorization: Bearer <AO_INGEST_TOKEN>`). Accepts `application/json` and `application/x-protobuf`.
 - `GET /v1/traces` — stored traces grouped by trace ID, newest first (`?limit=`, default 100, max 500).
 - `GET /health` — source binding and received/rejected/processed counters.
 
@@ -41,7 +41,7 @@ The Phase 1 console (`pnpm dev`) reads `GET /v1/traces` through Vite's dev proxy
 
 ## Limits
 
-- JSON encoding only; protobuf and gRPC are not accepted yet.
+- OTLP/HTTP only; the gRPC transport (port 4317) is not accepted yet.
 - No durable storage, queue, or Collector.
 - The console does not embed a query token. `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set; the server binds `127.0.0.1` by default.
 - Client-supplied tenant attributes are preserved as telemetry but never used for tenant binding.

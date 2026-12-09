@@ -2,10 +2,10 @@
 
 ## 1. Current Context
 
-- **Milestone:** Phase 1 trace console.
-- **Active branch:** `feat/query/span-tree-ui` (stacked on `docs/handoff/phase-1-merged`).
-- **Current task:** Review and commit the query API and span-tree console.
-- **Status:** `GET /v1/traces` and a minimal Vue console now replace the legacy `src/`. The console lists traces and renders a span tree with attributes. Storage is still in-memory.
+- **Milestone:** Phase 1 OTLP/HTTP protobuf ingestion.
+- **Active branch:** `feat/ingestion/protobuf-http` (stacked on `feat/query/span-tree-ui`).
+- **Current task:** Review and commit OTLP/HTTP protobuf support.
+- **Status:** `POST /v1/traces` accepts JSON and `application/x-protobuf`; both feed the same normalizer and store. gRPC and durable storage are still pending.
 
 ## 2. Completed Work
 
@@ -22,6 +22,9 @@
 - Replaced the legacy `src/` with a minimal Vue console: trace list, span tree built from `parentSpanId` with cycle protection, status, timing, and span attributes.
 - Added Vite dev proxy for `/v1` and `/health`; the console reads the receiver through it.
 - Added 5 console tests and 5 server tests for the query API and timestamp validation; 18 tests total.
+- Added OTLP/HTTP protobuf ingestion (`application/x-protobuf`) with a vendored OTLP trace schema subset decoded via `protobufjs`.
+- Decoded protobuf requests reuse the JSON normalizer, so source binding, validation, partial success, and the span cap behave identically.
+- Added an encoder and 4 protobuf server tests; 22 tests total.
 - Updated README, server README, architecture overview, roadmap, and handoff.
 
 ## 3. Remaining Work
@@ -29,7 +32,7 @@
 ### Required next steps
 
 - Review and commit this branch.
-- Add OTLP protobuf/gRPC support.
+- Add the OTLP gRPC transport.
 - Replace in-memory storage with a durable engine.
 
 ### Outstanding design work
@@ -42,7 +45,7 @@
 
 ### Known limitations
 
-- OTLP/HTTP JSON only; protobuf and gRPC are rejected.
+- OTLP/HTTP JSON and protobuf; the gRPC transport (port 4317) is not accepted.
 - In-memory store: data is lost on restart and capped by `AO_MAX_SPANS`.
 - No Collector, durable queue, live updates, or deployment container.
 - The console refreshes on demand; it does not poll or subscribe.
@@ -59,22 +62,18 @@
 Commands run on this branch:
 
 - `pnpm server:typecheck`: passed.
-- `pnpm server:test`: passed, 3 files / 13 tests.
-- `pnpm lint:server`: passed, 9 files.
-- `pnpm test --run`: passed, 4 files / 18 tests.
-- `pnpm build`: passed (`vue-tsc -b` + Vite).
-- `pnpm lint`: passed over the new `src/`.
-- `pnpm lint:css`: passed over `src/styles.css`.
-- End-to-end CLI: mock returned `200 {}`; `GET /v1/traces` returned one trace with the three deterministic spans; the same response came through the Vite proxy; the dev server served the console HTML.
+- `pnpm server:test`: passed, 4 files / 17 tests.
+- `pnpm lint:server`: passed, 11 files.
+- `pnpm test --run`: passed, 5 files / 22 tests.
+- End-to-end: encoded the deterministic mock as protobuf, posted it with `application/x-protobuf`, and read the three spans back through `GET /v1/traces` with attributes intact.
 
 ## 6. Git Status
 
-- **Branch:** `feat/query/span-tree-ui`, stacked on `docs/handoff/phase-1-merged` (`02d6eb0`), which is stacked on `main` (`0208d5f`).
-- **Created:** `src/api.ts`, `src/tree.ts`, `src/types.ts`, `src/App.vue`, `src/main.ts`, `src/styles.css`, `src/__tests__/tree.test.ts`, `server/test/query.test.ts`.
-- **Deleted:** the legacy `src/` tree (recoverable at tag `v0.1.0-demo`).
-- **Modified:** `server/src/{app,config,store,otlp}.ts`, `server/test/ingestion.test.ts`, `server/README.md`, `vite.config.ts`, `tsconfig.app.json`, `package.json`, `README.md`, `docs/architecture/overview.md`, `docs/roadmap/roadmap.md`, this handoff.
+- **Branch:** `feat/ingestion/protobuf-http`, stacked on `feat/query/span-tree-ui` (`1fa557e`), which is stacked on `docs/handoff/phase-1-merged` (`02d6eb0`) and `main` (`0208d5f`).
+- **Created:** `server/src/otlp-protobuf.ts`, `server/test/protobuf.test.ts`.
+- **Modified:** `server/src/app.ts`, `server/test/ingestion.test.ts`, `package.json`, `pnpm-lock.yaml`, `server/README.md`, `README.md`, `docs/architecture/overview.md`, `docs/roadmap/roadmap.md`, this handoff.
 - **Review:** pending human review; nothing staged or committed on this branch.
 
 ## 7. Recommended Next Action
 
-Review and commit this branch, then merge the stacked branches in order. After that, add OTLP protobuf/gRPC support. Both remaining branches touch server files, so keep them sequential.
+Review and commit this branch, then merge the stacked branches in order. After that, add the OTLP gRPC transport or start durable storage; both touch server files, so keep them sequential.

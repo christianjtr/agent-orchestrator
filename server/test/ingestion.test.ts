@@ -127,7 +127,10 @@ describe("OTLP/HTTP ingestion", () => {
 			method: "POST",
 			url: "/v1/traces",
 			headers: { authorization: "Bearer test-token" },
-			payload: payloadWithSpans([{ ...validSpan, startTimeUnixNano: "yesterday" }, { ...validSpan, spanId: "c".repeat(16), startTimeUnixNano: "1".repeat(21) }]),
+			payload: payloadWithSpans([
+				{ ...validSpan, startTimeUnixNano: "yesterday" },
+				{ ...validSpan, spanId: "c".repeat(16), startTimeUnixNano: "1".repeat(21) },
+			]),
 		});
 
 		expect(response.statusCode).toBe(200);

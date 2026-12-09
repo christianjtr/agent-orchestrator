@@ -29,7 +29,7 @@ User runtime + OTel/OpenInference instrumentation
              Vue observability UI
 ```
 
-Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and in-memory storage, the deterministic mock posts through it, and the Vue console reads `GET /v1/traces` and renders a span tree. The Collector, a durable storage engine, protobuf, and the live-update transport are deferred (ADR 0002).
+Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and protobuf plus in-memory storage, the deterministic mock posts through it, and the Vue console reads `GET /v1/traces` and renders a span tree. The Collector, a durable storage engine, the gRPC transport, and live updates are deferred (ADR 0002).
 
 ## Responsibilities
 
@@ -92,7 +92,7 @@ The legacy demo is frozen at tag `v0.1.0-demo`. Its `src/` is replaced wholesale
 
 - Collector topology and per-source authentication implementation (deferred past Phase 1).
 - Durable storage engine (PostgreSQL is the leading candidate), retention, and whether/when a durable queue is required.
-- OTLP protobuf/gRPC encoding and the exact normalized span projection.
+- OTLP gRPC transport (protobuf over HTTP is implemented) and the exact normalized span projection.
 - Mapping migration/reprocessing behavior after a mapping changes.
 - Multi-workspace/project provisioning and isolation beyond the Phase 1 single-workspace posture.
 - Live-update transport from backend to the Vue console.
