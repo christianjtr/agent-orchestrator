@@ -2,10 +2,10 @@
 
 ## 1. Current Context
 
-- **Milestone:** Phase 1 OTLP/HTTP protobuf ingestion.
-- **Active branch:** `feat/ingestion/protobuf-http` (stacked on `feat/query/span-tree-ui`).
-- **Current task:** Review and commit OTLP/HTTP protobuf support.
-- **Status:** `POST /v1/traces` accepts JSON and `application/x-protobuf`; both feed the same normalizer and store. gRPC and durable storage are still pending.
+- **Milestone:** Phase 1 trace ingestion complete (JSON + protobuf over HTTP).
+- **Active branch:** `docs/handoff/phase-1-landed` (from `main` `67c30ca`).
+- **Current task:** Record the Phase 1 merges and choose the next step.
+- **Status:** `main` contains the query API, span-tree console, and OTLP/HTTP protobuf ingestion. The gRPC transport and durable storage are still pending.
 
 ## 2. Completed Work
 
@@ -26,13 +26,14 @@
 - Decoded protobuf requests reuse the JSON normalizer, so source binding, validation, partial success, and the span cap behave identically.
 - Added an encoder and 4 protobuf server tests; 22 tests total.
 - Updated README, server README, architecture overview, roadmap, and handoff.
+- Merged PR #4 (`cf58633`, handoff docs), PR #5 (`3c4171d`, query API + console), and PR #6 (`67c30ca`, protobuf) in order.
+- Verified `main`'s tree equals the reviewed `8af0d45` tree (`bb35f9f4b9f0`) and re-ran the full validation suite on `main`.
 
 ## 3. Remaining Work
 
 ### Required next steps
 
-- Review and commit this branch.
-- Add the OTLP gRPC transport.
+- Add the OTLP gRPC transport (port 4317).
 - Replace in-memory storage with a durable engine.
 
 ### Outstanding design work
@@ -59,21 +60,23 @@
 
 ## 5. Validation Status
 
-Commands run on this branch:
+Commands run on `main` after the merges (tree `bb35f9f4b9f0`, identical to the reviewed `8af0d45`):
 
 - `pnpm server:typecheck`: passed.
-- `pnpm server:test`: passed, 4 files / 17 tests.
-- `pnpm lint:server`: passed, 11 files.
 - `pnpm test --run`: passed, 5 files / 22 tests.
-- End-to-end: encoded the deterministic mock as protobuf, posted it with `application/x-protobuf`, and read the three spans back through `GET /v1/traces` with attributes intact.
+- `pnpm build`: passed.
+- `pnpm lint`: passed.
+- `pnpm lint:css`: passed.
+- `pnpm lint:server`: passed (11 files).
+- The protobuf end-to-end check was run on the identical tree before merge: encoded mock → `application/x-protobuf` → three spans read back with attributes intact.
 
 ## 6. Git Status
 
-- **Branch:** `feat/ingestion/protobuf-http`, stacked on `feat/query/span-tree-ui` (`1fa557e`), which is stacked on `docs/handoff/phase-1-merged` (`02d6eb0`) and `main` (`0208d5f`).
-- **Created:** `server/src/otlp-protobuf.ts`, `server/test/protobuf.test.ts`.
-- **Modified:** `server/src/app.ts`, `server/test/ingestion.test.ts`, `package.json`, `pnpm-lock.yaml`, `server/README.md`, `README.md`, `docs/architecture/overview.md`, `docs/roadmap/roadmap.md`, this handoff.
-- **Review:** pending human review; nothing staged or committed on this branch.
+- **Branch:** `docs/handoff/phase-1-landed`, based on `main` (`67c30ca`).
+- **Merged:** PR #4 (`cf58633`), PR #5 (`3c4171d`), PR #6 (`67c30ca`). The reviewed commits `02d6eb0`, `1fa557e`, and `8af0d45` are all ancestors of `main`.
+- **Remote branches:** `origin/docs/handoff/phase-1-merged`, `origin/feat/query/span-tree-ui`, and `origin/feat/ingestion/protobuf-http` still exist; deletion is pending authorization.
+- **Review:** this handoff update is the only pending change; nothing staged or committed on this branch.
 
 ## 7. Recommended Next Action
 
-Review and commit this branch, then merge the stacked branches in order. After that, add the OTLP gRPC transport or start durable storage; both touch server files, so keep them sequential.
+Add the OTLP gRPC transport next, since most SDK exporters default to gRPC on 4317; then replace in-memory storage with a durable engine. Delete the merged remote branches when authorized.
