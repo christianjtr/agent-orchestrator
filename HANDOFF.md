@@ -2,35 +2,37 @@
 
 ## 1. Current Context
 
-- **Milestone:** Bootstrap v2 and freeze the legacy demo.
-- **Active branch:** `chore/project/bootstrap-v2`.
-- **Current task:** Close the bootstrap docs and pause the legacy demo; the next task starts v2.
-- **Status:** Legacy is frozen and published as tag `v0.1.0-demo`. Bootstrap docs are committed. No v2 application or ingestion code exists. The legacy app is intentionally paused: `src/` will be replaced, so its known bugs are not being fixed.
+- **Milestone:** Phase 1 foundation decisions.
+- **Active branch:** `docs/architecture/phase-1-foundation`.
+- **Current task:** Record the accepted Phase 1 technical decisions before writing v2 code.
+- **Status:** The bootstrap is merged to `main` (PR #1). ADR 0001 is accepted (staged OTLP/HTTP ingestion) and ADR 0002 is accepted (Node.js + TypeScript backend, in-memory spike storage, single-workspace tenancy-ready posture). No v2 application or ingestion code exists. The legacy `src/` will be replaced wholesale and is not being patched.
 
 ## 2. Completed Work
 
 - Tagged the legacy snapshot as `v0.1.0-demo` (annotated) and published the tag to `origin`.
-- Created branch `chore/project/bootstrap-v2` from the clean `main` branch.
-- Added and committed project instructions, memory, architecture overview, a proposed ingestion ADR, product-scope decision, roadmap, and this handoff.
+- Merged the bootstrap docs to `main` via PR #1.
+- Accepted ADR 0001: OTLP/HTTP traces first; the app receives OTLP directly in Phase 1; Collector is the deferred target edge.
+- Accepted ADR 0002: Node.js + TypeScript backend, in-memory Phase 1 storage, single-workspace tenancy-ready schema.
 - Captured the self-service OTLP direction and the requirement that the mock use the same ingestion path.
 - Verified the legacy unit tests and production build; both pass.
-- Ran a full repository audit. Decision: do not patch the legacy app; replacing `src/` will remove its findings along with it. Only re-verify the lint gates on the new code.
+- Ran a full repository audit. Decision: do not patch the legacy app; replacing `src/` removes its findings.
 
 ## 3. Remaining Work
 
 ### Required next steps
 
-- Push branch `chore/project/bootstrap-v2` to `origin` (needs explicit authorization).
-- Start v2 on a new branch, replacing the legacy `src/` with the new scaffold.
+- Review and commit this decision-record branch.
+- Start the Phase 1 implementation on a new branch, replacing the legacy `src/` scaffold.
 - Decide how to handle the pnpm policy that blocks the `esbuild` install script; do not approve dependency build scripts without review.
-- Re-verify `pnpm lint`, `pnpm lint:css`, and `pnpm build` on the new code. The current Biome panic and Stylelint errors belong to legacy files and are expected to disappear with the replacement.
+- Re-verify `pnpm lint`, `pnpm lint:css`, and `pnpm build` on the new code. The current Biome panic and Stylelint errors belong to legacy files and should disappear with the replacement.
 
 ### Outstanding design work
 
-- Choose the initial storage technology and deployment topology.
-- Define credential lookup, tenant binding, retention, and redaction details.
-- Verify per-language setup profiles for Claude Agent SDK, OpenAI Agents SDK, and LangGraph.
+- Choose the durable storage engine (PostgreSQL is the leading candidate), retention, and whether a queue is required.
+- Define credential lookup, tenant binding, and redaction details.
+- Choose the backend-to-console live-update transport.
 - Define the first canonical trace/span projection and mapping schema.
+- Verify per-language setup profiles for Claude Agent SDK, OpenAI Agents SDK, and LangGraph.
 
 ### Legacy baseline validation (not re-run)
 
@@ -45,23 +47,22 @@ These results describe the frozen legacy code only.
 
 ## 4. Blockers and Dependencies
 
-- The bootstrap docs are committed; pushing the branch still needs explicit authorization.
-- No persistent storage or ingestion service exists yet.
-- Collector authentication must resolve each credential to a trusted source/workspace; client-supplied tenant attributes must not be trusted.
+- The decision-record branch is not yet committed or pushed.
+- No persistent storage or ingestion service exists yet; Phase 1 storage is deliberately in-memory.
+- Ingestion credentials must resolve server-side to a trusted workspace/project; client-supplied tenant attributes must not be trusted.
 - The direct Claude API and LangGraph JavaScript instrumentation profiles need capability verification before being advertised.
 
 ## 5. Validation Status
 
-No v2 code exists yet, so there is nothing to validate for the new product. The results in Section 3 describe the frozen legacy app only; they were not re-run.
+No v2 code exists yet, so there is nothing to validate for the new product. This change is documentation only; the results in Section 3 describe the frozen legacy app and were not re-run.
 
 ## 6. Git Status
 
-- **Branch:** `chore/project/bootstrap-v2`, clean.
-- **Position:** two commits ahead of `origin/main`; the branch is **not pushed**.
-- **Tag:** `v0.1.0-demo` is published on `origin` and points to the pre-bootstrap legacy commit.
-- **Modified, untracked or staged files:** none.
-- **Review:** committed docs are approved; this handoff update is pending review.
+- **Branch:** `docs/architecture/phase-1-foundation`, created from `main` at `8b6ff19`.
+- **Modified/created:** ADR 0001 status and Phase 1 note, ADR 0002 (new), ADR index, architecture overview, memory, roadmap, and this handoff.
+- **Tag:** `v0.1.0-demo` is published on `origin`.
+- **Review:** pending human review; nothing staged or committed on this branch.
 
 ## 7. Recommended Next Action
 
-Review and commit this handoff update, then push `chore/project/bootstrap-v2`. After that, create the v2 branch and start Phase 1 (OTLP trace ingestion plus a deterministic mock on the same path). Do not repair legacy code; it is frozen at `v0.1.0-demo`.
+Review and commit this decision-record branch, then create the Phase 1 implementation branch and start the OTLP/HTTP receiver plus deterministic mock on the same path. Do not repair legacy code; it is frozen at `v0.1.0-demo`.

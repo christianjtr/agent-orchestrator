@@ -1,7 +1,7 @@
 # ADR 0001: OTLP Ingestion Architecture
 
 - **Date:** 2026-12-07
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-09)
 
 ## Context
 
@@ -15,12 +15,13 @@ The current repository is a static Vue demo with no ingestion backend. The targe
 2. **Deploy only an OpenTelemetry Collector.** Provides standard receiver/processor/exporter pipelines, but does not provide product-specific identity, persistence, query, mapping, or UI.
 3. **Hybrid Collector plus Agent Orchestrator processing service.** Use a Collector as the protocol edge and generic processing layer; use the application backend for connection credentials, trusted tenant binding, normalization/mappings, storage, health, and queries.
 
-## Proposed decision
+## Decision
 
-Adopt option 3 for the target architecture:
+Adopt option 3 as the target, with a staged first implementation:
 
 - Begin with OTLP/HTTP trace ingestion.
-- Use an OpenTelemetry Collector for standard OTLP reception and bounded generic processing.
+- **Phase 1:** expose an authenticated OTLP/HTTP receiver in the Node.js application and run the deterministic mock against it. The application resolves the credential to a data source and binds tenant/source server-side.
+- **Target:** place an OpenTelemetry Collector in front as the standard protocol and bounded-processing edge when gRPC, shared batching, or load requirements justify it.
 - Keep tenant/source authorization, mapping, normalization, persistence, health, and query APIs in Agent Orchestrator-owned services.
 - Do not add a durable queue or metrics/logs pipelines until reliability and product requirements justify them.
 - Make the deterministic mock emit through the same OTLP path.
@@ -32,9 +33,10 @@ Adopt option 3 for the target architecture:
 - A Collector alone is not the queryable product backend.
 - Collector authentication must be connected to per-source credential lookup; tenant identity cannot be trusted from client attributes.
 - The first release intentionally supports fewer signals than OTLP can transport.
-- Deployment topology, storage engine, durable queue, and exact credential mechanism remain undecided.
+- Deployment topology, durable queue, and exact credential mechanism remain undecided. The durable storage engine is deferred until after the Phase 1 spike (see ADR 0002).
 
 ## Related decisions
 
+- [ADR 0002 — Backend runtime and Phase 1 storage posture](0002-backend-runtime-and-phase-1-storage.md)
 - [Product scope and integration philosophy](../decisions/0001-product-scope.md)
 - [Architecture overview](../architecture/overview.md)
