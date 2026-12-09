@@ -2,10 +2,10 @@
 
 ## 1. Current Context
 
-- **Milestone:** Phase 1 ingestion foundation.
-- **Active branch:** `feat/ingestion/otlp-foundation`.
-- **Current task:** Implement the first authenticated OTLP/HTTP trace receiver and deterministic mock.
-- **Status:** Receiver, in-memory store, health endpoint, and deterministic mock are implemented under `server/` with passing tests. The UI is not connected and storage is not durable.
+- **Milestone:** Phase 1 ingestion foundation (merged).
+- **Active branch:** `main` (clean after PR #3).
+- **Current task:** Plan the query API and span-tree UI.
+- **Status:** The Phase 1 receiver, in-memory store, health endpoint, and deterministic mock are merged to `main`. The UI is not connected and storage is not durable.
 
 ## 2. Completed Work
 
@@ -17,13 +17,13 @@
 - Added a capped in-memory store and `GET /health` counters.
 - Added a deterministic mock that posts through the same authenticated receiver.
 - Added 8 server tests covering auth, tenant binding, structural rejection, partial success, the span cap, determinism, and an end-to-end mock roundtrip.
+- Merged the Phase 1 receiver, mock, tests, and documentation to `main` (PR #3, content commit `dd3a3df`).
 
 ## 3. Remaining Work
 
 ### Required next steps
 
-- Review and commit this branch.
-- Expose stored traces to the console and render a span tree.
+- Add a query API and a span-tree UI for the stored traces.
 - Add OTLP protobuf/gRPC support.
 - Replace in-memory storage with a durable engine.
 
@@ -45,12 +45,11 @@
 ## 4. Blockers and Dependencies
 
 - `pnpm` installs still exit nonzero with `ERR_PNPM_IGNORED_BUILDS` for `esbuild@0.25.12`; Fastify was installed and tests run despite the nonzero exit.
-- The branch is not committed or pushed.
 - Ingestion credentials currently come from `AO_INGEST_TOKEN`; multi-source credential lookup is not implemented.
 
 ## 5. Validation Status
 
-Commands actually run on this branch:
+Commands run on the Phase 1 branch before merge:
 
 - `pnpm server:typecheck`: passed.
 - `pnpm server:test`: passed, 2 files / 8 tests.
@@ -59,15 +58,15 @@ Commands actually run on this branch:
 - `pnpm build`: passed (`vue-tsc -b` + Vite).
 - End-to-end CLI: mock returned `200 {}`; health reported 3 stored spans bound to the configured source.
 
-Not run: `pnpm lint` and `pnpm lint:css` over the legacy `src/`, which remain failing on frozen legacy files.
+The merged diff matched the reviewed snapshot exactly (`e10abe4d3309`). Not run: `pnpm lint` and `pnpm lint:css` over the legacy `src/`, which remain failing on frozen legacy files.
 
 ## 6. Git Status
 
-- **Branch:** `feat/ingestion/otlp-foundation`, created from `main` at `114680c`.
-- **Created:** `.nvmrc`, `server/` (README, tsconfig, 6 source files, 2 test files).
-- **Modified:** `package.json`, `pnpm-lock.yaml`, `biome.json`, `docs/architecture/overview.md`, `docs/roadmap/roadmap.md`, `memory.md`, this handoff.
-- **Review:** pending human review; nothing staged or committed on this branch.
+- **Branch:** `main`, clean, at `0208d5f`.
+- **Merged:** PR #3 (`feat/ingestion/otlp-foundation`), content commit `dd3a3df`.
+- **Working tree:** no modified, untracked, or staged files.
+- **Review:** Phase 1 ingestion foundation is merged; this handoff update is the only pending change.
 
 ## 7. Recommended Next Action
 
-Review and commit this branch. Then either add the query API plus span-tree UI, or add protobuf support, depending on whether the next demo priority is visibility or external SDK compatibility.
+Start the query API and span-tree UI branch. After that, add OTLP protobuf/gRPC support. Both touch server files, so they must be sequential rather than parallel.
