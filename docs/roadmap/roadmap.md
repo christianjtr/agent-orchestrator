@@ -4,13 +4,13 @@ This roadmap describes work for the observability product. The legacy demo remai
 
 ## Milestone 0 — Preserve and establish the baseline
 
-**Status: Documentation bootstrap complete; baseline tooling follow-up remains.**
+**Status: Documentation bootstrap and baseline tooling complete.**
 
 - [x] Preserve the legacy commit with a demo tag.
 - [x] Establish project instructions, memory, handoff, and initial architecture/product records.
 - [x] Verify the legacy production build and current unit tests.
-- [ ] Resolve the pnpm ignored-build-script policy so frozen installation exits cleanly.
-- [ ] Decide how to handle the existing Biome and Stylelint baseline failures without mixing unrelated cleanup into ingestion work.
+- [x] Resolve the pnpm ignored-build-script policy so frozen installation exits cleanly (`allowBuilds` for `esbuild`).
+- [x] Resolve the legacy Biome and Stylelint baseline failures by replacing the legacy `src/`; current lint and stylelint run clean.
 
 ## Phase 1 — Generic secure ingestion foundation
 

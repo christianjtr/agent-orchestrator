@@ -86,7 +86,7 @@ The mock uses named scenarios such as success, handoff, retry, delay, and failur
 
 ## Legacy code and migration
 
-The legacy demo is frozen at tag `v0.1.0-demo`. Its `src/` is replaced wholesale for v2; the tag is the reference snapshot, not a code base to patch. The current Docker image serves only static frontend files and is not an ingestion deployment.
+The legacy demo is frozen at tag `v0.1.0-demo`. Its `src/` is replaced wholesale for v2; the tag is the reference snapshot, not a code base to patch. No deployment container is defined; containerization is deferred until the runtime and storage topology are decided.
 
 ## Open decisions
 

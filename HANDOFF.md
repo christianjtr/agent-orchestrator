@@ -2,10 +2,10 @@
 
 ## 1. Current Context
 
-- **Milestone:** Phase 1 trace ingestion complete (JSON + protobuf over HTTP).
-- **Active branch:** `docs/handoff/phase-1-landed` (from `main` `67c30ca`).
-- **Current task:** Record the Phase 1 merges and choose the next step.
-- **Status:** `main` contains the query API, span-tree console, and OTLP/HTTP protobuf ingestion. The gRPC transport and durable storage are still pending.
+- **Milestone:** Repository hygiene (post-Phase 1).
+- **Active branch:** `chore/cleanup/docker-deps-builds` (from `main` `551022b`).
+- **Current task:** Review and commit the Docker/dependency/build-script cleanup.
+- **Status:** The legacy Docker block and unused dependencies are removed, installs exit cleanly, and no deployment container is defined yet.
 
 ## 2. Completed Work
 
@@ -28,6 +28,10 @@
 - Updated README, server README, architecture overview, roadmap, and handoff.
 - Merged PR #4 (`cf58633`, handoff docs), PR #5 (`3c4171d`, query API + console), and PR #6 (`67c30ca`, protobuf) in order.
 - Verified `main`'s tree equals the reviewed `8af0d45` tree (`bb35f9f4b9f0`) and re-ran the full validation suite on `main`.
+- Merged PR #7 (`c250925`, Phase 1 handoff) and PR #8 (`551022b`, legacy challenge/demo assets removal).
+- Removed the legacy Docker block (`Dockerfile`, `docker-compose.yml`, `docker:build`, `.env.development`).
+- Removed unused direct dependencies `@ngneat/falso`, `lodash`, and `@types/lodash`.
+- Added `pnpm-workspace.yaml` with `allowBuilds` for `esbuild`; installs now exit 0.
 
 ## 3. Remaining Work
 
@@ -42,6 +46,7 @@
 - Credential lifecycle (issuance, revocation, rotation) and multi-workspace provisioning.
 - Exact normalized span projection and mapping/reprocessing behavior.
 - Backend-to-console live-update transport.
+- Deployment container and production topology.
 - Verify per-language setup profiles for Claude Agent SDK, OpenAI Agents SDK, and LangGraph.
 
 ### Known limitations
@@ -55,28 +60,30 @@
 
 ## 4. Blockers and Dependencies
 
-- `pnpm` installs still exit nonzero with `ERR_PNPM_IGNORED_BUILDS` for `esbuild@0.25.12`; Fastify was installed and tests run despite the nonzero exit.
 - Ingestion credentials currently come from `AO_INGEST_TOKEN`; multi-source credential lookup is not implemented.
 
 ## 5. Validation Status
 
-Commands run on `main` after the merges (tree `bb35f9f4b9f0`, identical to the reviewed `8af0d45`):
+Commands run on this branch:
 
-- `pnpm server:typecheck`: passed.
+- `pnpm install --frozen-lockfile`: passed (exit 0; `allowBuilds` permits the `esbuild` script).
 - `pnpm test --run`: passed, 5 files / 22 tests.
 - `pnpm build`: passed.
-- `pnpm lint`: passed.
+- `pnpm lint`: passed (6 files).
 - `pnpm lint:css`: passed.
+- `pnpm server:typecheck`: passed.
 - `pnpm lint:server`: passed (11 files).
-- The protobuf end-to-end check was run on the identical tree before merge: encoded mock → `application/x-protobuf` → three spans read back with attributes intact.
+- `pnpm why lodash` and `pnpm why @ngneat/falso`: no remaining references.
+- Grep for the removed Docker/env references: only the handoff/memory notes remain.
 
 ## 6. Git Status
 
-- **Branch:** `docs/handoff/phase-1-landed`, based on `main` (`67c30ca`).
-- **Merged:** PR #4 (`cf58633`), PR #5 (`3c4171d`), PR #6 (`67c30ca`). The reviewed commits `02d6eb0`, `1fa557e`, and `8af0d45` are all ancestors of `main`.
-- **Remote branches:** `origin/docs/handoff/phase-1-merged`, `origin/feat/query/span-tree-ui`, and `origin/feat/ingestion/protobuf-http` still exist; deletion is pending authorization.
-- **Review:** this handoff update is the only pending change; nothing staged or committed on this branch.
+- **Branch:** `chore/cleanup/docker-deps-builds`, based on `main` (`551022b`).
+- **Created:** `pnpm-workspace.yaml` (`allowBuilds` for `esbuild`).
+- **Deleted:** `Dockerfile`, `docker-compose.yml`, `.env.development`.
+- **Modified:** `package.json`, `pnpm-lock.yaml`, `HANDOFF.md`, `memory.md`, `docs/architecture/overview.md`, `docs/roadmap/roadmap.md`.
+- **Review:** pending human review; nothing staged or committed on this branch.
 
 ## 7. Recommended Next Action
 
-Add the OTLP gRPC transport next, since most SDK exporters default to gRPC on 4317; then replace in-memory storage with a durable engine. Delete the merged remote branches when authorized.
+Review and commit this cleanup, then add the OTLP gRPC transport (most SDK exporters default to gRPC on 4317) and replace in-memory storage with a durable engine. Define the deployment container only after the runtime and storage topology are decided.

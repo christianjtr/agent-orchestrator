@@ -46,7 +46,6 @@ Legacy frontend scripts:
 - `pnpm lint`
 - `pnpm lint:css`
 - `pnpm check`
-- `pnpm docker:build`
 
 Phase 1 server scripts:
 
@@ -57,13 +56,13 @@ Phase 1 server scripts:
 - `pnpm server:typecheck` — `tsc --noEmit`.
 - `pnpm lint:server` — Biome over `server/`.
 
-Dependencies are linked in `node_modules`, although installs still exit nonzero because pnpm blocks an `esbuild` build script.
+Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbuild` build script.
 
 ## Validation
 
 ### Legacy baseline (frozen; not re-run)
 
-- `pnpm install --frozen-lockfile`: exit 1 with `ERR_PNPM_IGNORED_BUILDS` for `esbuild@0.25.12`; the lockfile stayed unchanged and dependencies were linked.
+- `pnpm install --frozen-lockfile`: exit 1 with `ERR_PNPM_IGNORED_BUILDS` for `esbuild@0.25.12`; the lockfile stayed unchanged and dependencies were linked. Resolved on 2026-12-10 via `allowBuilds` in `pnpm-workspace.yaml`.
 - `pnpm test --run`: passed, 1 file / 2 tests.
 - `pnpm build`: passed, including `vue-tsc -b` and Vite production build.
 - `pnpm lint`: failed; Biome reported an internal parser panic in `src/components/AgentStatusBoard.vue`, alongside diagnostics in legacy source.
@@ -97,9 +96,15 @@ Dependencies are linked in `node_modules`, although installs still exit nonzero 
 - `pnpm test --run`: passed, 5 files / 22 tests.
 - End-to-end: the deterministic mock encoded as protobuf returned `200 {}` and the three spans came back through `GET /v1/traces` with attributes intact.
 
+### Repository hygiene (2026-12-10)
+
+- `pnpm install` and `pnpm install --frozen-lockfile`: exit 0 with `allowBuilds` for `esbuild`.
+- Removed unused direct dependencies: `@ngneat/falso`, `lodash`, `@types/lodash`.
+- Removed the legacy Docker block (`Dockerfile`, `docker-compose.yml`, `docker:build`, `.env.development`); no deployment container is defined.
+
 ## Known constraints and open questions
 
-- The legacy `Dockerfile` serves only static frontend assets. The Phase 1 `server/` adds OTLP ingestion (JSON and protobuf), bearer auth, an in-memory store, and a query API, but no durable persistence or deployment container.
+- No deployment container is defined; containerization is deferred. The Phase 1 `server/` adds OTLP ingestion (JSON and protobuf), bearer auth, an in-memory store, and a query API, but no durable persistence.
 - The gRPC transport (port 4317) is not implemented; only OTLP/HTTP is accepted.
 - The console refreshes on demand; it has no polling, live-update transport, or workflow graph.
 - `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set; the server binds `127.0.0.1` by default and the console does not embed tokens.
