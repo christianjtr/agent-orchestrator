@@ -19,7 +19,13 @@ const SCENARIO: ScenarioSpan[] = [
 		parentIndex: null,
 		offsetMs: 0,
 		durationMs: 40,
-		attributes: [stringAttribute("gen_ai.operation.name", "invoke_agent"), stringAttribute("gen_ai.agent.name", "planner")],
+		attributes: [
+			stringAttribute("gen_ai.operation.name", "invoke_agent"),
+			stringAttribute("gen_ai.agent.name", "planner"),
+			stringAttribute("gen_ai.request.model", "mock-model"),
+			intAttribute("gen_ai.usage.input_tokens", 120),
+			intAttribute("gen_ai.usage.output_tokens", 32),
+		],
 		status: { code: 1 },
 	},
 	{
@@ -27,7 +33,13 @@ const SCENARIO: ScenarioSpan[] = [
 		parentIndex: 0,
 		offsetMs: 2,
 		durationMs: 30,
-		attributes: [stringAttribute("gen_ai.operation.name", "invoke_agent"), stringAttribute("gen_ai.agent.name", "researcher")],
+		attributes: [
+			stringAttribute("gen_ai.operation.name", "invoke_agent"),
+			stringAttribute("gen_ai.agent.name", "researcher"),
+			stringAttribute("gen_ai.request.model", "mock-model"),
+			intAttribute("gen_ai.usage.input_tokens", 64),
+			intAttribute("gen_ai.usage.output_tokens", 16),
+		],
 		status: { code: 1 },
 	},
 	{
@@ -97,6 +109,10 @@ export async function sendMock(baseUrl: string, token: string, seed = "demo"): P
 
 function stringAttribute(key: string, value: string): OtlpAttribute {
 	return { key, value: { stringValue: value } };
+}
+
+function intAttribute(key: string, value: number): OtlpAttribute {
+	return { key, value: { intValue: value } };
 }
 
 function hex(seed: string, label: string, bytes: number): string {

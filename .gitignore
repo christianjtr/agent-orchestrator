@@ -24,3 +24,6 @@ dist-ssr
 # Local development files
 .agents/
 skills-lock.json
+
+# Local runtime data
+data/

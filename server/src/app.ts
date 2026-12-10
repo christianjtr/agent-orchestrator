@@ -15,7 +15,7 @@ const DEFAULT_QUERY_LIMIT = 100;
 const MAX_QUERY_LIMIT = 500;
 
 export function buildServer(config: ServerConfig): FastifyInstance {
-	const store = new TraceStore(config.maxSpans);
+	const store = new TraceStore({ dbPath: config.dbPath, maxSpans: config.maxSpans, retentionDays: config.retentionDays });
 	const source: TelemetrySource = {
 		workspaceId: config.workspaceId,
 		projectId: config.projectId,
@@ -23,6 +23,7 @@ export function buildServer(config: ServerConfig): FastifyInstance {
 	};
 	const app = Fastify({ bodyLimit: config.maxBodyBytes });
 	app.decorate("traceStore", store);
+	app.addHook("onClose", () => store.close());
 	app.addContentTypeParser("application/x-protobuf", { parseAs: "buffer" }, (_request, body, done) => {
 		done(null, body);
 	});

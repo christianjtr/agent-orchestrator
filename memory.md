@@ -8,13 +8,13 @@ Integration support should primarily be self-service instrumentation/configurati
 
 ## Current milestone
 
-**Phase 1 complete; Phase 2 planned.** The legacy demo is frozen at tag `v0.1.0-demo`. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, in-memory spike storage, single-workspace tenancy-ready posture) are accepted in ADR 0001 and ADR 0002. Phase 1 includes a receiver accepting OTLP/HTTP JSON and protobuf and OTLP/gRPC protobuf, an in-memory store, query API, health endpoint, deterministic mock, and a minimal Vue trace console that replaces the legacy `src/`. Phase 2 plans SQLite durable storage through Drizzle (ADR 0003, Proposed) and user-owned integration profiles (Decision 0002, Accepted). Durable storage and live updates are not implemented yet.
+**Phase 1 complete; Phase 2 in progress.** The legacy demo is frozen at tag `v0.1.0-demo`. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, SQLite durable storage, single-workspace tenancy-ready posture) are accepted in ADR 0001, ADR 0002, and ADR 0003. Phase 1 includes a receiver accepting OTLP/HTTP JSON and protobuf and OTLP/gRPC protobuf, query API, health endpoint, deterministic mock, and a minimal Vue trace console that replaces the legacy `src/`. Phase 2 implements SQLite storage through Drizzle (`better-sqlite3`), versioned migrations, ingestion-time `runs`/`tool_calls` projections from `gen_ai.*`, user-configured retention, and mock seeding (ADR 0003, Accepted). The normalized run-push contract and user-owned integration profiles (Decision 0002, Accepted) remain planned.
 
 ## Architecture
 
 External runtime or mock → OTLP/HTTP or OTLP/gRPC receiver (Node.js + TypeScript app in Phase 1; OpenTelemetry Collector as the later edge) → validation, tenant binding, mapping and normalization → source-preserving storage and projections → query API / live updates → Vue console.
 
-Phase 1 uses in-memory storage as a spike and binds every record to a server-side `workspace_id`/`project_id`. Implemented in `server/`: Fastify 5 receiver at `POST /v1/traces` (OTLP/HTTP JSON and protobuf, Bearer token), an OTLP/gRPC `TraceService/Export` receiver (`@grpc/grpc-js`, Bearer token via metadata), minimal span normalization, capped store, `GET /v1/traces` query API, `GET /health`, and a deterministic mock that posts through HTTP. Protobuf is decoded by a vendored OTLP schema subset (`protobufjs`) into the same JSON-shaped model the normalizer validates; HTTP and gRPC share that normalizer, store, and counters. The Vue console in `src/` lists traces and renders a span tree with status, timing, and attributes. Phase 2 replaces in-memory storage with SQLite through Drizzle (`node:sqlite`) and versioned migrations, with user-configured retention (ADR 0003). Integration profiles are versioned data, not per-provider code; providers are user-owned (Decision 0002). The Collector, PostgreSQL/queueing at scale, and the live-update transport remain deferred. See `docs/architecture/overview.md`, ADR 0001, ADR 0002, ADR 0003, and Decision 0002.
+Phase 1 established in-memory storage bound to a server-side `workspace_id`/`project_id`. Phase 2 replaces it with SQLite through Drizzle (`better-sqlite3`): `server/src/db.ts` opens `AO_DB_PATH` and applies migrations from `server/drizzle/`; `server/src/store.ts` preserves the existing store/query API; `server/src/schema.ts` defines `spans`, `runs`, `tool_calls`, `agent_identity`, and `integrations`; `server/src/projections.ts` derives runs (`invoke_agent`) and tool calls (`execute_tool`) from `gen_ai.*` attributes. Retention uses `AO_RETENTION_DAYS` (default 7) and runs at startup plus hourly; `AO_MAX_SPANS` still caps rows. `pnpm server:seed` reuses the deterministic mock without a running server. `GET /v1/traces` and `/health` are unchanged; counters stay in memory and reset on restart while spans persist. The Collector, PostgreSQL/queueing at scale, the run-push contract, integration profiles, and live updates remain deferred. See `docs/architecture/overview.md`, ADR 0001, ADR 0002, ADR 0003, and Decision 0002.
 
 ## Legacy modules
 
@@ -32,7 +32,7 @@ Reference only: v2 replaces `src/` wholesale, so legacy findings are not being f
 - Existing frontend: Vue 3, TypeScript, Vite, Tailwind CSS, Vitest, Biome, and Stylelint.
 - Backend runtime (Phase 1): Node.js + TypeScript with Fastify 5, sharing pnpm/Vitest/Biome (ADR 0002). Node is pinned to 24 LTS via `.nvmrc`; Fastify 5 supports Node 20/22/24/26.
 - Product scope is recorded in `docs/decisions/0001-product-scope.md`.
-- OTLP/HTTP trace ingestion is **Accepted** (ADR 0001), received by the app in Phase 1. Storage is **in-memory for Phase 1**; Phase 2 uses **SQLite + Drizzle (`node:sqlite`)** with user-configured retention (ADR 0003, Proposed). PostgreSQL and queueing remain open for hosted/multi-workspace scale.
+- OTLP/HTTP trace ingestion is **Accepted** (ADR 0001), received by the app in Phase 1. Storage is **SQLite + Drizzle over `better-sqlite3`** with user-configured retention (ADR 0003, Accepted). PostgreSQL and queueing remain open for hosted/multi-workspace scale.
 - Provider integration is **user-owned** (Decision 0002, Accepted): no per-provider backend adapters or pull connectors; ingestion goes through OTLP, a documented normalized run-push contract, or versioned integration-profile data.
 - Runtime capabilities differ by language and SDK version. Claude Agent SDK traces were documented as beta; verify profile-specific support before claiming it.
 - Agent presentation metadata (role, avatar, color, overrides) must remain separate from raw telemetry.
@@ -53,6 +53,8 @@ Phase 1 server scripts:
 - `pnpm server:start` — run the receiver from TypeScript on Node 24.
 - `pnpm server:dev` — watch mode.
 - `pnpm server:mock` — send the deterministic mock through the receiver.
+- `pnpm server:seed` — seed the SQLite database from the deterministic mock.
+- `pnpm db:generate` — generate a Drizzle migration after a schema change.
 - `pnpm server:test` — server tests.
 - `pnpm server:typecheck` — `tsc --noEmit`.
 - `pnpm lint:server` — Biome over `server/`.
@@ -110,10 +112,23 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - Added 5 gRPC tests (server-side binding, partial success, auth, malformed payload, shared store with the HTTP query API); 27 tests total.
 - `pnpm-workspace.yaml` also sets `allowBuilds: protobufjs: false` for the transitive `protobufjs@7` postinstall warning check.
 
+### Phase 2 durable storage (2026-12-10)
+
+- `pnpm install --frozen-lockfile`: exit 0.
+- `pnpm server:typecheck`: passed.
+- `pnpm server:test`: passed, 6 files / 25 tests (new persistence, projection, and retention tests).
+- `pnpm lint:server`: passed (19 files).
+- `pnpm test --run`: passed, 7 files / 30 tests.
+- `pnpm build`, `pnpm lint`, `pnpm lint:css`: passed.
+- End-to-end: started the server on a temp database, ingested the mock over HTTP (`200 {}`), confirmed 3 spans on disk, restarted the server, and confirmed the trace survived while in-memory counters reset.
+- `pnpm server:seed` on a temp database stored 3 spans, 2 runs, and 1 tool call.
+
 ## Known constraints and open questions
 
-- No deployment container is defined; containerization is deferred. The Phase 1 `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), bearer auth, an in-memory store, and a query API. Phase 2 durable storage (SQLite + Drizzle) and the run-push/integration-profile work are documented but not implemented.
-- Retention is user-configured and enforced server-side; the product does not impose a fixed window (ADR 0003).
+- No deployment container is defined; containerization is deferred. The `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), bearer auth, SQLite storage through Drizzle, and a query API. The run-push contract and integration-profile work remain planned.
+- Retention is user-configured (`AO_RETENTION_DAYS`, default 7) and enforced at startup and hourly; the product does not impose a fixed window (ADR 0003).
+- SQLite is single-writer and local; it is not shared across instances. PostgreSQL and queueing remain deferred until load justifies them.
+- Counters are in memory and reset on restart; spans persist.
 - gRPC and HTTP have no TLS configuration and bind `127.0.0.1` by default; production transport security is still open.
 - The console refreshes on demand; it has no polling, live-update transport, or workflow graph.
 - `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set; the server binds `127.0.0.1` by default and the console does not embed tokens.

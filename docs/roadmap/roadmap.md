@@ -33,13 +33,13 @@ Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace inge
 
 **Goal:** keep a short, user-configured history of traces and runs, and let users connect runtimes through profiles and a documented contract without changing Agent Orchestrator.
 
-**Status: planned. Storage is SQLite via Drizzle (ADR 0003, Proposed); integration ownership is recorded in Decision 0002.**
+**Status: in progress. Durable SQLite storage, ingestion-time projections, retention, and mock seeding are implemented (ADR 0003, Accepted); integration ownership is recorded in Decision 0002.**
 
-- [ ] Replace in-memory storage with SQLite through Drizzle (`node:sqlite`), with versioned migrations (ADR 0003).
-- [ ] Derive `runs` and `tool_calls` at ingestion from standard `gen_ai.*` conventions, without inventing missing fields.
-- [ ] Expose user-configured retention and enforce it server-side.
+- [x] Replace in-memory storage with SQLite through Drizzle (`better-sqlite3`), with versioned migrations (ADR 0003).
+- [x] Derive `runs` and `tool_calls` at ingestion from standard `gen_ai.*` conventions, without inventing missing fields.
+- [x] Expose user-configured retention and enforce it server-side.
 - [ ] Add the documented normalized run-push contract (`POST /v1/runs`).
-- [ ] Reuse the deterministic mock to seed the local database.
+- [x] Reuse the deterministic mock to seed the local database.
 - [ ] Add a metrics query API and dashboards over runs: agents, models, tools, cost, and errors.
 - [ ] Add Integrations/Data Sources management and scoped credential lifecycle.
 - [ ] Add Generic OTLP setup and a connectivity/valid-telemetry wizard.

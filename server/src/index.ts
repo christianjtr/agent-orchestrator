@@ -10,14 +10,25 @@ try {
 	await app.listen({ host: config.host, port: config.port });
 	app.log.info(`OTLP/gRPC listening on ${config.host}:${grpc.port}`);
 
+	const retentionSweep = setInterval(
+		() => {
+			const deleted = app.traceStore.prune();
+			if (deleted > 0) {
+				app.log.info(`Pruned ${deleted} spans past the ${config.retentionDays}-day retention window`);
+			}
+		},
+		60 * 60 * 1000,
+	);
+	retentionSweep.unref();
+
 	const shutdown = (): void => {
-		void app.close();
+		clearInterval(retentionSweep);
 		grpc.server.tryShutdown((error) => {
 			if (error) {
 				app.log.error(error);
 				process.exit(1);
 			}
-			process.exit(0);
+			void app.close().then(() => process.exit(0));
 		});
 	};
 	process.once("SIGINT", shutdown);

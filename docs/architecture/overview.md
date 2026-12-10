@@ -1,6 +1,6 @@
 # Architecture Overview
 
-**Status: Phase 1 complete; Phase 2 planned.** A Node.js + TypeScript receiver (OTLP/HTTP and gRPC), in-memory store, query API, health endpoint, deterministic mock, and a minimal Vue trace console exist. Durable storage (SQLite via Drizzle), a normalized run-push contract, and user-owned integration profiles are recorded in ADR 0003 and Decision 0002 but not implemented.
+**Status: Phase 1 complete; Phase 2 in progress.** A Node.js + TypeScript receiver (OTLP/HTTP and gRPC), durable SQLite storage through Drizzle, query API, health endpoint, deterministic mock, and a minimal Vue trace console exist. A normalized run-push contract and user-owned integration profiles are recorded in Decision 0002 but not implemented.
 
 ## Product boundary
 
@@ -23,14 +23,14 @@ Deterministic mock runtime ─────────────────�
             Telemetry normalization and mapping
                     |                   |
       Source-preserving storage     Health counters
-      (SQLite + Drizzle, planned)
+      (SQLite + Drizzle)
                     |
           Query API / live updates
                     |
              Vue observability UI
 ```
 
-Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and protobuf, OTLP/gRPC protobuf, plus in-memory storage; both transports share the normalizer and store. The deterministic mock posts through HTTP, and the Vue console reads `GET /v1/traces` and renders a span tree. Phase 2 replaces the in-memory store with SQLite via Drizzle (ADR 0003), adds a normalized run-push contract, and treats integrations as user-owned profile data (Decision 0002); the Collector and live updates remain deferred.
+Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and protobuf, OTLP/gRPC protobuf, plus in-memory storage; both transports share the normalizer and store. The deterministic mock posts through HTTP, and the Vue console reads `GET /v1/traces` and renders a span tree. Phase 2 replaces the in-memory store with SQLite via Drizzle (ADR 0003), which is implemented with versioned migrations and ingestion-time `runs`/`tool_calls` projections. The normalized run-push contract and user-owned integration profiles (Decision 0002) are next; the Collector and live updates remain deferred.
 
 ## Responsibilities
 
@@ -50,7 +50,7 @@ The application processing layer validates and preserves source identity/attribu
 
 The system should distinguish receipt at the edge from successful normalization and persistence. Health is based on valid telemetry arriving and being processed, not merely endpoint reachability.
 
-Phase 1 stores traces in memory and binds every record to a server-side `workspace_id`/`project_id` in `server/src/store.ts`. Phase 2 replaces this with SQLite through Drizzle (ADR 0003): a durable file selected by `AO_DB_PATH`, versioned migrations, and ingestion-time projections into `runs` and `tool_calls` from standard `gen_ai.*` conventions. Retention is user-configured and enforced server-side. Raw prompt, response, and tool content stay out by default.
+Phase 1 stored traces in memory and bound every record to a server-side `workspace_id`/`project_id`. Phase 2 replaces this with SQLite through Drizzle (ADR 0003): a durable file selected by `AO_DB_PATH`, versioned migrations in `server/drizzle/`, and ingestion-time projections into `runs` and `tool_calls` from standard `gen_ai.*` conventions. Retention is user-configured (`AO_RETENTION_DAYS`, default 7) and enforced server-side at startup and hourly. Raw prompt, response, and tool content stay out by default.
 
 ### Frontend
 
@@ -93,7 +93,7 @@ The legacy demo is frozen at tag `v0.1.0-demo`. Its `src/` is replaced wholesale
 
 - Collector topology and per-source authentication implementation (deferred past Phase 1).
 - PostgreSQL and durable queueing for hosted or multi-workspace scale; SQLite is the prototype choice (ADR 0003).
-- Exact normalized span projection and the edge cases of run/tool extraction from `gen_ai.*` attributes.
+- Refining the normalized span projection and the edge cases of run/tool extraction from `gen_ai.*` attributes beyond the initial `invoke_agent` and `execute_tool` mapping.
 - Metrics aggregate definitions (error rate, p95, cost estimation) and the integration-profile schema.
 - Mapping migration/reprocessing behavior after a mapping changes.
 - Multi-workspace/project provisioning and isolation beyond the Phase 1 single-workspace posture.

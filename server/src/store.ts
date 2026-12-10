@@ -1,4 +1,8 @@
+import { asc, count, lt, sql } from "drizzle-orm";
+import { type DatabaseHandle, openDatabase } from "./db.ts";
 import type { StoredSpan } from "./otlp.ts";
+import { projectTelemetry } from "./projections.ts";
+import { type RunRow, runs as runsTable, type SpanRow, spans as spansTable, type ToolCallRow, toolCalls as toolCallsTable } from "./schema.ts";
 
 export interface TraceSummary {
 	traceId: string;
@@ -15,13 +19,20 @@ export interface StoreCounters {
 	lastSeenAt: string | null;
 }
 
+export interface TraceStoreOptions {
+	dbPath: string;
+	maxSpans: number;
+	retentionDays: number;
+}
+
 /**
- * In-memory Phase 1 store. Not durable: data is lost on restart.
- * Oldest spans are dropped once `maxSpans` is exceeded.
+ * SQLite-backed trace store with Drizzle migrations applied on open.
+ * Oldest spans are dropped once `maxSpans` is exceeded; `prune()` deletes rows older than `retentionDays`.
  */
 export class TraceStore {
-	readonly #spans: StoredSpan[] = [];
+	readonly #store: DatabaseHandle;
 	readonly #maxSpans: number;
+	readonly #retentionDays: number;
 	readonly #counters: StoreCounters = {
 		acceptedRequests: 0,
 		rejectedRequests: 0,
@@ -30,16 +41,30 @@ export class TraceStore {
 		lastSeenAt: null,
 	};
 
-	constructor(maxSpans: number) {
-		this.#maxSpans = Math.max(1, maxSpans);
+	constructor(options: TraceStoreOptions) {
+		this.#store = openDatabase(options.dbPath);
+		this.#maxSpans = Math.max(1, options.maxSpans);
+		this.#retentionDays = Math.max(1, options.retentionDays);
+		this.prune();
 	}
 
 	add(spans: StoredSpan[]): void {
-		this.#spans.push(...spans);
-		const overflow = this.#spans.length - this.#maxSpans;
-		if (overflow > 0) {
-			this.#spans.splice(0, overflow);
-		}
+		const projected = projectTelemetry(spans);
+		this.#store.db.transaction((tx) => {
+			if (spans.length > 0) {
+				tx.insert(spansTable).values(spans.map(toSpanRow)).run();
+			}
+			if (projected.runs.length > 0) {
+				tx.insert(runsTable).values(projected.runs).run();
+			}
+			if (projected.toolCalls.length > 0) {
+				tx.insert(toolCallsTable).values(projected.toolCalls).run();
+			}
+			trimToCap(tx, spansTable, this.#maxSpans);
+			trimToCap(tx, runsTable, this.#maxSpans);
+			trimToCap(tx, toolCallsTable, this.#maxSpans);
+		});
+
 		this.#counters.acceptedSpans += spans.length;
 		if (spans.length > 0) {
 			this.#counters.lastSeenAt = new Date().toISOString();
@@ -58,10 +83,21 @@ export class TraceStore {
 		this.#counters.rejectedSpans += count;
 	}
 
+	/** Deletes rows received before the retention cutoff. Returns the number of deleted spans. */
+	prune(now = new Date()): number {
+		const cutoff = new Date(now.getTime() - this.#retentionDays * 86_400_000).toISOString();
+		return this.#store.db.transaction((tx) => {
+			const deletedSpans = tx.delete(spansTable).where(lt(spansTable.receivedAt, cutoff)).run().changes;
+			tx.delete(runsTable).where(lt(runsTable.receivedAt, cutoff)).run();
+			tx.delete(toolCallsTable).where(lt(toolCallsTable.receivedAt, cutoff)).run();
+			return deletedSpans;
+		});
+	}
+
 	/** Groups stored spans by trace, newest trace first. Spans inside a trace are ordered by start time. */
 	traces(limit: number): TraceSummary[] {
 		const groups = new Map<string, StoredSpan[]>();
-		for (const span of this.#spans) {
+		for (const span of this.spans) {
 			const group = groups.get(span.traceId);
 			if (group) {
 				group.push(span);
@@ -90,16 +126,84 @@ export class TraceStore {
 	}
 
 	get spans(): readonly StoredSpan[] {
-		return this.#spans;
+		return this.#store.db.select().from(spansTable).orderBy(asc(spansTable.id)).all().map(fromSpanRow);
+	}
+
+	get runs(): readonly RunRow[] {
+		return this.#store.db.select().from(runsTable).orderBy(asc(runsTable.id)).all();
+	}
+
+	get toolCalls(): readonly ToolCallRow[] {
+		return this.#store.db.select().from(toolCallsTable).orderBy(asc(toolCallsTable.id)).all();
 	}
 
 	get storedSpans(): number {
-		return this.#spans.length;
+		return this.#store.db.select({ value: count() }).from(spansTable).get()?.value ?? 0;
 	}
 
 	get counters(): Readonly<StoreCounters> {
 		return { ...this.#counters };
 	}
+
+	close(): void {
+		this.#store.close();
+	}
+}
+
+function toSpanRow(span: StoredSpan) {
+	return {
+		workspaceId: span.workspaceId,
+		projectId: span.projectId,
+		dataSourceId: span.dataSourceId,
+		traceId: span.traceId,
+		spanId: span.spanId,
+		parentSpanId: span.parentSpanId,
+		name: span.name,
+		kind: span.kind === null ? null : JSON.stringify(span.kind),
+		startTimeUnixNano: span.startTimeUnixNano,
+		endTimeUnixNano: span.endTimeUnixNano,
+		statusCode: span.status.code === null ? null : JSON.stringify(span.status.code),
+		statusMessage: span.status.message,
+		resourceAttributes: JSON.stringify(span.resourceAttributes),
+		scopeName: span.scope.name,
+		scopeVersion: span.scope.version,
+		attributes: JSON.stringify(span.attributes),
+		receivedAt: span.receivedAt,
+	};
+}
+
+function fromSpanRow(row: SpanRow): StoredSpan {
+	return {
+		workspaceId: row.workspaceId,
+		projectId: row.projectId,
+		dataSourceId: row.dataSourceId,
+		traceId: row.traceId,
+		spanId: row.spanId,
+		parentSpanId: row.parentSpanId,
+		name: row.name,
+		kind: decodeScalar(row.kind),
+		startTimeUnixNano: row.startTimeUnixNano,
+		endTimeUnixNano: row.endTimeUnixNano,
+		status: { code: decodeScalar(row.statusCode), message: row.statusMessage },
+		resourceAttributes: JSON.parse(row.resourceAttributes),
+		scope: { name: row.scopeName, version: row.scopeVersion },
+		attributes: JSON.parse(row.attributes),
+		receivedAt: row.receivedAt,
+	};
+}
+
+type Transaction = Parameters<Parameters<DatabaseHandle["db"]["transaction"]>[0]>[0];
+
+function trimToCap(tx: Transaction, table: typeof spansTable | typeof runsTable | typeof toolCallsTable, maxRows: number): void {
+	const total = tx.select({ value: count() }).from(table).get()?.value ?? 0;
+	const overflow = total - maxRows;
+	if (overflow > 0) {
+		tx.run(sql`DELETE FROM ${table} WHERE id IN (SELECT id FROM ${table} ORDER BY id ASC LIMIT ${overflow})`);
+	}
+}
+
+function decodeScalar<T extends number | string>(raw: string | null): T | null {
+	return raw === null ? null : (JSON.parse(raw) as T);
 }
 
 function compareNano(a: string, b: string): number {

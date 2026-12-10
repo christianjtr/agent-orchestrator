@@ -18,12 +18,16 @@
 		"server:dev": "node --watch server/src/index.ts",
 		"server:start": "node server/src/index.ts",
 		"server:mock": "node server/src/mock.ts",
+		"server:seed": "node server/src/seed.ts",
+		"db:generate": "drizzle-kit generate",
 		"server:test": "vitest run server",
 		"server:typecheck": "tsc --noEmit -p server/tsconfig.json",
 		"lint:server": "biome lint ./server"
 	},
 	"dependencies": {
 		"@grpc/grpc-js": "^1.14.7",
+		"better-sqlite3": "13.2.0",
+		"drizzle-orm": "0.45.4",
 		"fastify": "^5.12.8",
 		"protobufjs": "^8.8.1",
 		"vue": "^3.5.24"
@@ -31,11 +35,13 @@
 	"devDependencies": {
 		"@biomejs/biome": "2.3.7",
 		"@tailwindcss/vite": "^4.1.17",
+		"@types/better-sqlite3": "9.6.0",
 		"@types/node": "^24.10.1",
 		"@vitejs/plugin-vue": "^6.0.1",
 		"@vue/test-utils": "^2.4.6",
 		"@vue/tsconfig": "^0.8.1",
 		"autoprefixer": "^10.4.22",
+		"drizzle-kit": "0.31.11",
 		"jsdom": "^27.2.0",
 		"prettier": "^3.6.2",
 		"prettier-plugin-tailwindcss": "^0.7.1",
