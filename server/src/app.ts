@@ -1,5 +1,5 @@
-import { timingSafeEqual } from "node:crypto";
 import Fastify, { type FastifyInstance } from "fastify";
+import { isAuthorized } from "./auth.ts";
 import type { ServerConfig } from "./config.ts";
 import { InvalidPayloadError, normalizeTraceRequest, type TelemetrySource } from "./otlp.ts";
 import { decodeTraceRequest } from "./otlp-protobuf.ts";
@@ -94,16 +94,6 @@ export function buildServer(config: ServerConfig): FastifyInstance {
 	});
 
 	return app;
-}
-
-function isAuthorized(header: string | undefined, expectedToken: string): boolean {
-	const prefix = "Bearer ";
-	if (!header?.startsWith(prefix)) {
-		return false;
-	}
-	const provided = Buffer.from(header.slice(prefix.length));
-	const expected = Buffer.from(expectedToken);
-	return provided.length === expected.length && timingSafeEqual(provided, expected);
 }
 
 function readLimit(raw: string | undefined): number {

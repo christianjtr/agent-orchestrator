@@ -29,7 +29,7 @@ User runtime + OTel/OpenInference instrumentation
              Vue observability UI
 ```
 
-Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and protobuf plus in-memory storage, the deterministic mock posts through it, and the Vue console reads `GET /v1/traces` and renders a span tree. The Collector, a durable storage engine, the gRPC transport, and live updates are deferred (ADR 0002).
+Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and protobuf, OTLP/gRPC protobuf, plus in-memory storage; both transports share the normalizer and store. The deterministic mock posts through HTTP, and the Vue console reads `GET /v1/traces` and renders a span tree. The Collector, a durable storage engine, and live updates are deferred (ADR 0002).
 
 ## Responsibilities
 
@@ -39,7 +39,7 @@ Profiles explain supported instrumentation, runtime/language versions, enabled s
 
 ### Ingestion edge
 
-An OpenTelemetry Collector is the target OTLP receiver and generic processing edge. For Phase 1, the Node.js application in `server/` exposes the authenticated OTLP/HTTP receiver directly; the Collector is added when gRPC, shared batching, or load justifies it (ADR 0001). A Collector can receive standard signals and apply bounded processing such as batching, memory limits, and configured redaction. It does not provide Agent Orchestrator's tenant-aware connection management, persistent query model, mapping UI, or product API.
+An OpenTelemetry Collector is the target OTLP receiver and generic processing edge. For Phase 1, the Node.js application in `server/` exposes the authenticated OTLP/HTTP and OTLP/gRPC receivers directly; the Collector is added when shared batching, TLS termination, or load justifies it (ADR 0001). A Collector can receive standard signals and apply bounded processing such as batching, memory limits, and configured redaction. It does not provide Agent Orchestrator's tenant-aware connection management, persistent query model, mapping UI, or product API.
 
 Each credential must be resolved server-side to a trusted project, workspace, and data source. Do not trust tenant IDs supplied in OTLP resource attributes. Start with traces; add metrics/logs when retention, query, and privacy requirements are defined.
 
@@ -92,7 +92,7 @@ The legacy demo is frozen at tag `v0.1.0-demo`. Its `src/` is replaced wholesale
 
 - Collector topology and per-source authentication implementation (deferred past Phase 1).
 - Durable storage engine (PostgreSQL is the leading candidate), retention, and whether/when a durable queue is required.
-- OTLP gRPC transport (protobuf over HTTP is implemented) and the exact normalized span projection.
+- Exact normalized span projection.
 - Mapping migration/reprocessing behavior after a mapping changes.
 - Multi-workspace/project provisioning and isolation beyond the Phase 1 single-workspace posture.
 - Live-update transport from backend to the Vue console.

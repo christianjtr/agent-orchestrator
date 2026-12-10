@@ -13,6 +13,7 @@ const config: ServerConfig = {
 	maxSpans: 100,
 	host: "127.0.0.1",
 	port: 0,
+	grpcPort: 0,
 };
 
 let server: FastifyInstance | undefined;
