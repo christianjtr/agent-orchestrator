@@ -135,8 +135,8 @@ function normalizeSpan(raw: unknown, source: TelemetrySource, receivedAt: string
 		return null;
 	}
 
-	const start = timestamp(raw.startTimeUnixNano);
-	const end = timestamp(raw.endTimeUnixNano);
+	const start = parseTimestamp(raw.startTimeUnixNano);
+	const end = parseTimestamp(raw.endTimeUnixNano);
 	if (start === null || end === null) {
 		return null;
 	}
@@ -163,7 +163,7 @@ function normalizeSpan(raw: unknown, source: TelemetrySource, receivedAt: string
 	};
 }
 
-function timestamp(value: unknown): string | null {
+export function parseTimestamp(value: unknown): string | null {
 	if (typeof value === "string" && /^\d{1,20}$/.test(value)) {
 		return value;
 	}

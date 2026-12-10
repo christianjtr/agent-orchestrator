@@ -10,7 +10,7 @@ Provider integration is owned by the user, not by Agent Orchestrator.
 - Agent Orchestrator does not maintain per-provider backend adapters, pull connectors, or mandatory provider SDKs.
 - Ingestion has three paths:
   1. **OTLP push** over HTTP or gRPC, the standard path for instrumented runtimes.
-  2. **Normalized run push** through a documented contract (`POST /v1/runs`, planned) for sources that cannot emit OTLP.
+  2. **Normalized run push** through a documented contract (`POST /v1/runs`, [contract](../architecture/run-push-contract.md)) for sources that cannot emit OTLP.
   3. **Integration profiles** as versioned data: setup guidance, capability declarations, and mapping suggestions that the app presents. Profiles are not executable connector code.
 - Profiles and their configuration are user-owned and editable (configuration first, management UI later).
 - When a provider exposes only aggregate usage or cost, it is reconciled through the push contract or labeled as aggregate. The product does not invent agent attribution.
