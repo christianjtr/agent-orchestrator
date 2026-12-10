@@ -20,20 +20,16 @@
 		"server:mock": "node server/src/mock.ts",
 		"server:test": "vitest run server",
 		"server:typecheck": "tsc --noEmit -p server/tsconfig.json",
-		"lint:server": "biome lint ./server",
-		"docker:build": "NAME=$(node -p 'require(\"./package.json\").name') && VERSION=$(node -p 'require(\"./package.json\").version') && BUILD_ARGS=\"--build-arg VITE_WS_MOCK_INTERVAL_MS=$(grep VITE_WS_MOCK_INTERVAL_MS .env.development | cut -d '=' -f2) --build-arg VITE_WS_MOCK_BURST_INTERVAL_MS=$(grep VITE_WS_MOCK_BURST_INTERVAL_MS .env.development | cut -d '=' -f2) --build-arg VITE_WS_INITIAL_CONNECT_DELAY_MS=$(grep VITE_WS_INITIAL_CONNECT_DELAY_MS .env.development | cut -d '=' -f2)\" && docker build -t $NAME:$VERSION $BUILD_ARGS . && docker tag $NAME:$VERSION $NAME:latest"
+		"lint:server": "biome lint ./server"
 	},
 	"dependencies": {
-		"@ngneat/falso": "^8.0.2",
 		"fastify": "^5.12.8",
-		"lodash": "^4.17.21",
 		"protobufjs": "^8.8.1",
 		"vue": "^3.5.24"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.3.7",
 		"@tailwindcss/vite": "^4.1.17",
-		"@types/lodash": "^4.17.21",
 		"@types/node": "^24.10.1",
 		"@vitejs/plugin-vue": "^6.0.1",
 		"@vue/test-utils": "^2.4.6",
