@@ -34,6 +34,7 @@ For storage: in-memory for the spike, versus PostgreSQL or SQLite up front.
 
 ## Related decisions
 
+- [ADR 0003 — Durable storage with SQLite and Drizzle](0003-sqlite-durable-storage.md): supersedes the storage decision in this record; the runtime and tenancy decisions stand.
 - [ADR 0001 — OTLP ingestion architecture](0001-otlp-ingestion-architecture.md)
 - [Product scope and integration philosophy](../decisions/0001-product-scope.md)
 - [Architecture overview](../architecture/overview.md)

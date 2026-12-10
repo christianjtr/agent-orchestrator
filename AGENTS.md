@@ -7,6 +7,7 @@ Agent Orchestrator is a visual, provider-agnostic observability console for mult
 - This product observes agent systems; it does not execute, orchestrate, or provide agents.
 - Prefer OpenTelemetry/OTLP and OpenInference instrumentation over framework-specific backend adapters.
 - Treat integration profiles as versioned setup guidance, capability declarations, and mapping suggestions.
+- Provider integration is user-owned. Do not add per-provider backend adapters or pull connectors; extend ingestion through OTLP, the documented normalized run-push contract, or versioned integration-profile data.
 - Preserve source telemetry and provenance alongside normalized fields.
 - Never invent agent identities, execution relationships, metrics, or workflow edges when telemetry does not provide enough evidence.
 - A deterministic mock runtime must be available without provider credentials and must exercise the same ingestion path as external sources.

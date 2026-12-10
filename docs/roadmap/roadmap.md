@@ -1,6 +1,6 @@
 # Roadmap
 
-This roadmap describes work for the observability product. The legacy demo remains available at tag `v0.1.0-demo`. Phase 1 trace ingestion and a minimal trace console are implemented.
+This roadmap describes work for the observability product. The legacy demo remains available at tag `v0.1.0-demo`. Phase 1 trace ingestion and a minimal trace console are implemented. Phase 2 is planned; its decisions are recorded in ADR 0003 and Decision 0002.
 
 ## Milestone 0 — Preserve and establish the baseline
 
@@ -16,7 +16,7 @@ This roadmap describes work for the observability product. The legacy demo remai
 
 **Goal:** prove end-to-end trace ingestion without relying on an external provider or framework.
 
-**Status: receiver (HTTP JSON/protobuf and gRPC protobuf), query API, trace console, mock, and health counters implemented; durable storage pending.**
+**Status: receiver (HTTP JSON/protobuf and gRPC protobuf), query API, trace console, mock, and health counters implemented; durable storage deferred to Phase 2.**
 
 Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace ingestion received by a Node.js + TypeScript app, in-memory spike storage, and a single-workspace, tenancy-ready posture.
 
@@ -28,42 +28,50 @@ Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace inge
 - [x] Add a deterministic mock runtime that exports telemetry through the same authenticated OTLP path.
 - [x] Show received, rejected, processed, and last-seen health information.
 - [x] Expose stored traces to the console and render the span tree.
-- [ ] Replace in-memory storage with a durable engine.
 
-## Phase 2 — Self-service integrations
+## Phase 2 — Durable storage and self-service integrations
 
-**Goal:** let users connect runtimes by following tested setup profiles without changing Agent Orchestrator.
+**Goal:** keep a short, user-configured history of traces and runs, and let users connect runtimes through profiles and a documented contract without changing Agent Orchestrator.
 
-- Add Integrations/Data Sources management and scoped credential lifecycle.
-- Add Generic OTLP setup and a connectivity/valid-telemetry wizard.
-- Add versioned capability profiles for Claude Agent SDK, OpenAI Agents SDK, and LangGraph by language.
-- Mark beta, unsupported, and unverified signal capabilities explicitly.
-- Add observed-attribute discovery and mapping preview.
+**Status: planned. Storage is SQLite via Drizzle (ADR 0003, Proposed); integration ownership is recorded in Decision 0002.**
+
+- [ ] Replace in-memory storage with SQLite through Drizzle (`node:sqlite`), with versioned migrations (ADR 0003).
+- [ ] Derive `runs` and `tool_calls` at ingestion from standard `gen_ai.*` conventions, without inventing missing fields.
+- [ ] Expose user-configured retention and enforce it server-side.
+- [ ] Add the documented normalized run-push contract (`POST /v1/runs`).
+- [ ] Reuse the deterministic mock to seed the local database.
+- [ ] Add a metrics query API and dashboards over runs: agents, models, tools, cost, and errors.
+- [ ] Add Integrations/Data Sources management and scoped credential lifecycle.
+- [ ] Add Generic OTLP setup and a connectivity/valid-telemetry wizard.
+- [ ] Add versioned capability profiles for Claude Agent SDK, OpenAI Agents SDK, and LangGraph by language, as data rather than connector code.
+- [ ] Mark beta, unsupported, and unverified signal capabilities explicitly.
+- [ ] Add observed-attribute discovery and mapping preview.
 
 ## Phase 3 — Agent identity and execution interpretation
 
 **Goal:** make traces useful as agent/subagent activity while preserving uncertainty.
 
-- Add versioned custom attribute mappings.
-- Build product-owned agent profiles separate from source telemetry.
-- Add automatic mapping suggestions and manual identity/avatar overrides.
-- Reconstruct executions and handoffs only from explicit or well-supported relationships.
-- Show provenance/confidence and gracefully fall back to trace/span views.
-- Add avatar configuration and event-driven visual transitions.
+- [ ] Add versioned custom attribute mappings.
+- [ ] Build product-owned agent profiles separate from source telemetry.
+- [ ] Add automatic mapping suggestions and manual identity/avatar overrides.
+- [ ] Reconstruct executions and handoffs only from explicit or well-supported relationships.
+- [ ] Show provenance/confidence and gracefully fall back to trace/span views.
+- [ ] Add avatar configuration and event-driven visual transitions.
 
 ## Phase 4 — More signals and operational hardening
 
 **Goal:** expand only where user needs and load measurements justify it.
 
-- Add metrics and log ingestion with per-signal privacy and retention controls.
-- Add configurable retention, stronger redaction, quotas, and backpressure.
-- Introduce durable queueing or horizontal scaling if reliability/volume requires it.
-- Add workflow graph and analytics views when collected telemetry supports them.
-- Evaluate cost estimates from available usage attributes; label them as estimates.
+- [ ] Add metrics and log ingestion with per-signal privacy and retention controls.
+- [ ] Add stronger redaction, quotas, and backpressure as needs are measured.
+- [ ] Introduce durable queueing or horizontal scaling if reliability/volume requires it.
+- [ ] Add workflow graph and analytics views when collected telemetry supports them.
+- [ ] Evaluate cost estimates from available usage attributes; label them as estimates.
 
 ## Not yet decided
 
-- Durable storage engine (PostgreSQL is the leading candidate), queue, deployment topology, and expected throughput.
+- PostgreSQL and durable queueing for hosted or multi-workspace scale; SQLite is the prototype choice (ADR 0003).
+- Metrics aggregate definitions (error rate, p95, cost estimation) and the integration-profile schema.
 - Multi-workspace/project provisioning and isolation beyond the Phase 1 single-workspace posture.
 - Live-update transport from backend to the console.
 - Reprocessing behavior after a mapping changes.

@@ -2,7 +2,7 @@
 
 A provider-agnostic observability console for multi-agent systems. It ingests OpenTelemetry/OTLP telemetry from user-owned runtimes and presents traces; it does not execute or orchestrate agents.
 
-Phase 1 is a trace-ingestion spike: an authenticated OTLP receiver over HTTP (JSON and protobuf) and gRPC (protobuf), an in-memory store, a query API, a deterministic mock, and a minimal Vue console with a span tree. See `docs/architecture/overview.md` and the accepted ADRs in `docs/adr/`.
+Phase 1 is a trace-ingestion spike: an authenticated OTLP receiver over HTTP (JSON and protobuf) and gRPC (protobuf), an in-memory store, a query API, a deterministic mock, and a minimal Vue console with a span tree. Phase 2 is planned: SQLite durable storage through Drizzle (ADR 0003), a documented normalized run-push contract, and user-owned integration profiles (Decision 0002). See `docs/architecture/overview.md`, the ADRs in `docs/adr/`, and the product decisions in `docs/decisions/`.
 
 ## Requirements
 
@@ -55,7 +55,7 @@ docs/       Architecture, ADRs, product decisions, roadmap
 
 - OTLP/HTTP (JSON and protobuf) and OTLP/gRPC (protobuf); TLS is not configured.
 - In-memory storage: data is lost on restart and capped by `AO_MAX_SPANS`.
-- No Collector, durable storage, live updates, or production deployment.
+- No Collector, durable storage, live updates, or production deployment. Durable storage, run ingestion, and integration profiles are planned (ADR 0003, Decision 0002).
 - Ingestion requires `AO_INGEST_TOKEN`; `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set. The server binds `127.0.0.1` by default.
 
 The legacy demo is preserved at tag `v0.1.0-demo`.

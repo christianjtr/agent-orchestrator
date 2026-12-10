@@ -7,3 +7,4 @@ Record the decision, context, consequences, and date. Keep these records focused
 ## Decisions
 
 - [0001 — Product scope and integration philosophy](0001-product-scope.md) — Accepted
+- [0002 — Integration ownership and profiles](0002-integration-ownership-and-profiles.md) — Accepted

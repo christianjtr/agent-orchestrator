@@ -1,6 +1,6 @@
 # Architecture Overview
 
-**Status: Phase 1 in progress.** A Node.js + TypeScript receiver, in-memory store, query API, health endpoint, deterministic mock, and a minimal Vue trace console exist. Storage is not durable.
+**Status: Phase 1 complete; Phase 2 planned.** A Node.js + TypeScript receiver (OTLP/HTTP and gRPC), in-memory store, query API, health endpoint, deterministic mock, and a minimal Vue trace console exist. Durable storage (SQLite via Drizzle), a normalized run-push contract, and user-owned integration profiles are recorded in ADR 0003 and Decision 0002 but not implemented.
 
 ## Product boundary
 
@@ -11,31 +11,32 @@ The first usable product must include a deterministic mock runtime that requires
 ## Data flow
 
 ```text
-User runtime + OTel/OpenInference instrumentation
-                        \
-                         \ OTLP (HTTP first; traces first)
-                          \
-                    Deterministic mock runtime
+User runtime + OTel/OpenInference instrumentation ──┐
+                                                     │ OTLP (HTTP and gRPC, traces first)
+User script / webhook ───────────────────────────────┤ POST /v1/runs (normalized runs, planned)
+                                                     │
+Deterministic mock runtime ──────────────────────────┘
                               |
               Ingestion edge / Collector
          TLS · source credential · limits · redaction
                               |
             Telemetry normalization and mapping
                     |                   |
-        Source-preserving storage   Health counters
+      Source-preserving storage     Health counters
+      (SQLite + Drizzle, planned)
                     |
           Query API / live updates
                     |
              Vue observability UI
 ```
 
-Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and protobuf, OTLP/gRPC protobuf, plus in-memory storage; both transports share the normalizer and store. The deterministic mock posts through HTTP, and the Vue console reads `GET /v1/traces` and renders a span tree. The Collector, a durable storage engine, and live updates are deferred (ADR 0002).
+Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and protobuf, OTLP/gRPC protobuf, plus in-memory storage; both transports share the normalizer and store. The deterministic mock posts through HTTP, and the Vue console reads `GET /v1/traces` and renders a span tree. Phase 2 replaces the in-memory store with SQLite via Drizzle (ADR 0003), adds a normalized run-push contract, and treats integrations as user-owned profile data (Decision 0002); the Collector and live updates remain deferred.
 
 ## Responsibilities
 
 ### Integration profiles and user runtime
 
-Profiles explain supported instrumentation, runtime/language versions, enabled signals, expected semantic attributes, export settings, and known limitations. They should not pull framework SDKs into the Agent Orchestrator runtime.
+Profiles explain supported instrumentation, runtime/language versions, enabled signals, expected semantic attributes, export settings, and known limitations. They should not pull framework SDKs into the Agent Orchestrator runtime. Profiles are data consumed by the app, not connector code: users own and edit them, and Agent Orchestrator does not maintain per-provider adapters or pull connectors (Decision 0002).
 
 ### Ingestion edge
 
@@ -49,11 +50,11 @@ The application processing layer validates and preserves source identity/attribu
 
 The system should distinguish receipt at the edge from successful normalization and persistence. Health is based on valid telemetry arriving and being processed, not merely endpoint reachability.
 
-Phase 1 stores traces in memory and binds every record to a server-side `workspace_id`/`project_id` in `server/src/store.ts`. It is a spike, not durable storage; the durable engine is a separate decision (ADR 0002).
+Phase 1 stores traces in memory and binds every record to a server-side `workspace_id`/`project_id` in `server/src/store.ts`. Phase 2 replaces this with SQLite through Drizzle (ADR 0003): a durable file selected by `AO_DB_PATH`, versioned migrations, and ingestion-time projections into `runs` and `tool_calls` from standard `gen_ai.*` conventions. Retention is user-configured and enforced server-side. Raw prompt, response, and tool content stay out by default.
 
 ### Frontend
 
-The Vue console provides trace exploration in Phase 1: a trace list plus a span tree with status, timing, and attributes. Integrations/Data Sources, agent overview, activity, execution interpretation, and agent presentation settings come later. Use a span tree when parent-child telemetry exists; only render a workflow graph when enough explicit topology is present. GSAP animations must be driven by real events/state and must not imply missing relationships.
+The Vue console provides trace exploration in Phase 1: a trace list plus a span tree with status, timing, and attributes. Phase 2 adds metrics views over runs (planned). Integrations/Data Sources, agent overview, activity, execution interpretation, and agent presentation settings come later. Use a span tree when parent-child telemetry exists; only render a workflow graph when enough explicit topology is present. GSAP animations must be driven by real events/state and must not imply missing relationships.
 
 ## Canonical concepts
 
@@ -79,7 +80,7 @@ The mock uses named scenarios such as success, handoff, retry, delay, and failur
 - Ingestion credentials are separate from model-provider credentials, scoped per source, revocable, and never included in browser bundles.
 - The Phase 1 query endpoint is unauthenticated unless `AO_QUERY_TOKEN` is set; the server binds `127.0.0.1` by default and the console does not embed tokens.
 - Bind tenant identity from authenticated connection metadata; isolate every query and stored record by tenant/source.
-- Apply TLS, request and decompressed-payload limits, quotas, rate limits, redaction, retention, and bounded backpressure.
+- Apply TLS, request and decompressed-payload limits, quotas, rate limits, redaction, retention, and bounded backpressure. Retention is a user setting enforced server-side.
 - Do not store prompt/response/tool payloads by default.
 - Keep accepted/rejected/processed counts and last-seen timestamps by source and signal.
 - Add durable queueing or more signals only after load/reliability requirements justify them.
@@ -91,8 +92,9 @@ The legacy demo is frozen at tag `v0.1.0-demo`. Its `src/` is replaced wholesale
 ## Open decisions
 
 - Collector topology and per-source authentication implementation (deferred past Phase 1).
-- Durable storage engine (PostgreSQL is the leading candidate), retention, and whether/when a durable queue is required.
-- Exact normalized span projection.
+- PostgreSQL and durable queueing for hosted or multi-workspace scale; SQLite is the prototype choice (ADR 0003).
+- Exact normalized span projection and the edge cases of run/tool extraction from `gen_ai.*` attributes.
+- Metrics aggregate definitions (error rate, p95, cost estimation) and the integration-profile schema.
 - Mapping migration/reprocessing behavior after a mapping changes.
 - Multi-workspace/project provisioning and isolation beyond the Phase 1 single-workspace posture.
 - Live-update transport from backend to the Vue console.
