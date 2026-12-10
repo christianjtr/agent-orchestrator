@@ -8,13 +8,13 @@ Integration support should primarily be self-service instrumentation/configurati
 
 ## Current milestone
 
-**Phase 1 OTLP ingestion.** The legacy demo is frozen at tag `v0.1.0-demo` and published. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, in-memory spike storage, single-workspace tenancy-ready posture) are accepted in ADR 0001 and ADR 0002. Phase 1 now includes a receiver accepting OTLP/HTTP JSON and protobuf and OTLP/gRPC protobuf, an in-memory store, query API, health endpoint, deterministic mock, and a minimal Vue trace console that replaces the legacy `src/`. Durable storage and live updates are pending.
+**Phase 1 complete; Phase 2 planned.** The legacy demo is frozen at tag `v0.1.0-demo`. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, in-memory spike storage, single-workspace tenancy-ready posture) are accepted in ADR 0001 and ADR 0002. Phase 1 includes a receiver accepting OTLP/HTTP JSON and protobuf and OTLP/gRPC protobuf, an in-memory store, query API, health endpoint, deterministic mock, and a minimal Vue trace console that replaces the legacy `src/`. Phase 2 plans SQLite durable storage through Drizzle (ADR 0003, Proposed) and user-owned integration profiles (Decision 0002, Accepted). Durable storage and live updates are not implemented yet.
 
 ## Architecture
 
 External runtime or mock → OTLP/HTTP or OTLP/gRPC receiver (Node.js + TypeScript app in Phase 1; OpenTelemetry Collector as the later edge) → validation, tenant binding, mapping and normalization → source-preserving storage and projections → query API / live updates → Vue console.
 
-Phase 1 uses in-memory storage as a spike and binds every record to a server-side `workspace_id`/`project_id`. Implemented in `server/`: Fastify 5 receiver at `POST /v1/traces` (OTLP/HTTP JSON and protobuf, Bearer token), an OTLP/gRPC `TraceService/Export` receiver (`@grpc/grpc-js`, Bearer token via metadata), minimal span normalization, capped store, `GET /v1/traces` query API, `GET /health`, and a deterministic mock that posts through HTTP. Protobuf is decoded by a vendored OTLP schema subset (`protobufjs`) into the same JSON-shaped model the normalizer validates; HTTP and gRPC share that normalizer, store, and counters. The Vue console in `src/` lists traces and renders a span tree with status, timing, and attributes. The Collector, durable storage (PostgreSQL leading candidate), and the live-update transport are deferred. See `docs/architecture/overview.md`, ADR 0001, and ADR 0002.
+Phase 1 uses in-memory storage as a spike and binds every record to a server-side `workspace_id`/`project_id`. Implemented in `server/`: Fastify 5 receiver at `POST /v1/traces` (OTLP/HTTP JSON and protobuf, Bearer token), an OTLP/gRPC `TraceService/Export` receiver (`@grpc/grpc-js`, Bearer token via metadata), minimal span normalization, capped store, `GET /v1/traces` query API, `GET /health`, and a deterministic mock that posts through HTTP. Protobuf is decoded by a vendored OTLP schema subset (`protobufjs`) into the same JSON-shaped model the normalizer validates; HTTP and gRPC share that normalizer, store, and counters. The Vue console in `src/` lists traces and renders a span tree with status, timing, and attributes. Phase 2 replaces in-memory storage with SQLite through Drizzle (`node:sqlite`) and versioned migrations, with user-configured retention (ADR 0003). Integration profiles are versioned data, not per-provider code; providers are user-owned (Decision 0002). The Collector, PostgreSQL/queueing at scale, and the live-update transport remain deferred. See `docs/architecture/overview.md`, ADR 0001, ADR 0002, ADR 0003, and Decision 0002.
 
 ## Legacy modules
 
@@ -32,7 +32,8 @@ Reference only: v2 replaces `src/` wholesale, so legacy findings are not being f
 - Existing frontend: Vue 3, TypeScript, Vite, Tailwind CSS, Vitest, Biome, and Stylelint.
 - Backend runtime (Phase 1): Node.js + TypeScript with Fastify 5, sharing pnpm/Vitest/Biome (ADR 0002). Node is pinned to 24 LTS via `.nvmrc`; Fastify 5 supports Node 20/22/24/26.
 - Product scope is recorded in `docs/decisions/0001-product-scope.md`.
-- OTLP/HTTP trace ingestion is **Accepted** (ADR 0001), received by the app in Phase 1. Storage is **in-memory for the spike**; the durable engine, queue, and deployment topology remain open (ADR 0002).
+- OTLP/HTTP trace ingestion is **Accepted** (ADR 0001), received by the app in Phase 1. Storage is **in-memory for Phase 1**; Phase 2 uses **SQLite + Drizzle (`node:sqlite`)** with user-configured retention (ADR 0003, Proposed). PostgreSQL and queueing remain open for hosted/multi-workspace scale.
+- Provider integration is **user-owned** (Decision 0002, Accepted): no per-provider backend adapters or pull connectors; ingestion goes through OTLP, a documented normalized run-push contract, or versioned integration-profile data.
 - Runtime capabilities differ by language and SDK version. Claude Agent SDK traces were documented as beta; verify profile-specific support before claiming it.
 - Agent presentation metadata (role, avatar, color, overrides) must remain separate from raw telemetry.
 
@@ -111,10 +112,11 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 
 ## Known constraints and open questions
 
-- No deployment container is defined; containerization is deferred. The Phase 1 `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), bearer auth, an in-memory store, and a query API, but no durable persistence.
+- No deployment container is defined; containerization is deferred. The Phase 1 `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), bearer auth, an in-memory store, and a query API. Phase 2 durable storage (SQLite + Drizzle) and the run-push/integration-profile work are documented but not implemented.
+- Retention is user-configured and enforced server-side; the product does not impose a fixed window (ADR 0003).
 - gRPC and HTTP have no TLS configuration and bind `127.0.0.1` by default; production transport security is still open.
 - The console refreshes on demand; it has no polling, live-update transport, or workflow graph.
 - `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set; the server binds `127.0.0.1` by default and the console does not embed tokens.
-- Decide deployment/tenant scale, durable storage, retention, credential lookup/revocation, and whether to introduce durable queueing after the ingestion spike.
+- Decide deployment/tenant scale, credential lookup/revocation, and when to introduce durable queueing or PostgreSQL; retention is user-configured (ADR 0003).
 - Verify instrumentation per runtime and language, especially direct Claude API and LangGraph JS.
-- Keep raw prompt and tool content off by default; define redaction and retention before production ingestion.
+- Keep raw prompt and tool content off by default; implement redaction and the user-configured retention defaults before production ingestion.
