@@ -3,6 +3,7 @@ import { isAuthorized } from "./auth.ts";
 import type { ServerConfig } from "./config.ts";
 import { InvalidPayloadError, normalizeTraceRequest, type TelemetrySource } from "./otlp.ts";
 import { decodeTraceRequest } from "./otlp-protobuf.ts";
+import { normalizeRunPush } from "./runs.ts";
 import { TraceStore } from "./store.ts";
 
 declare module "fastify" {
@@ -92,6 +93,39 @@ export function buildServer(config: ServerConfig): FastifyInstance {
 
 		// OTLP/HTTP success response: an empty ExportTraceServiceResponse.
 		return reply.code(200).send({});
+	});
+
+	app.post("/v1/runs", async (request, reply) => {
+		if (!isAuthorized(request.headers.authorization, config.ingestToken)) {
+			store.recordRequest(false);
+			return reply.code(401).send({ error: "unauthorized" });
+		}
+
+		let result: ReturnType<typeof normalizeRunPush>;
+		try {
+			result = normalizeRunPush(request.body, source, new Date().toISOString());
+		} catch (error) {
+			if (error instanceof InvalidPayloadError) {
+				store.recordRequest(false);
+				return reply.code(400).send({ error: "invalid_payload", message: error.message });
+			}
+			throw error;
+		}
+
+		store.recordRequest(true);
+		store.upsertRuns(result.runs);
+		store.recordRejectedRuns(result.rejected);
+
+		if (result.rejected > 0) {
+			return reply.code(200).send({
+				partialSuccess: {
+					rejectedRuns: result.rejected,
+					errorMessage: "Some runs were invalid and were not stored.",
+				},
+			});
+		}
+
+		return reply.code(200).send({ acceptedRuns: result.runs.length });
 	});
 
 	return app;

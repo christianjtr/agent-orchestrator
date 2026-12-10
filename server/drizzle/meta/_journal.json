@@ -8,6 +8,13 @@
       "when": 1796933869111,
       "tag": "0000_skinny_swordsman",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796935552609,
+      "tag": "0001_fresh_cardiac",
+      "breakpoints": true
     }
   ]
 }

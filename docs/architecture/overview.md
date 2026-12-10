@@ -1,6 +1,6 @@
 # Architecture Overview
 
-**Status: Phase 1 complete; Phase 2 in progress.** A Node.js + TypeScript receiver (OTLP/HTTP and gRPC), durable SQLite storage through Drizzle, query API, health endpoint, deterministic mock, and a minimal Vue trace console exist. A normalized run-push contract and user-owned integration profiles are recorded in Decision 0002 but not implemented.
+**Status: Phase 1 complete; Phase 2 in progress.** A Node.js + TypeScript receiver (OTLP/HTTP and gRPC), durable SQLite storage through Drizzle, the normalized run-push contract, query API, health endpoint, deterministic mock, and a minimal Vue trace console exist. User-owned integration profiles are recorded in Decision 0002 but not implemented.
 
 ## Product boundary
 
@@ -13,7 +13,7 @@ The first usable product must include a deterministic mock runtime that requires
 ```text
 User runtime + OTel/OpenInference instrumentation ──┐
                                                      │ OTLP (HTTP and gRPC, traces first)
-User script / webhook ───────────────────────────────┤ POST /v1/runs (normalized runs, planned)
+User script / webhook ───────────────────────────────┤ POST /v1/runs (normalized runs)
                                                      │
 Deterministic mock runtime ──────────────────────────┘
                               |
@@ -30,7 +30,7 @@ Deterministic mock runtime ─────────────────�
              Vue observability UI
 ```
 
-Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and protobuf, OTLP/gRPC protobuf, plus in-memory storage; both transports share the normalizer and store. The deterministic mock posts through HTTP, and the Vue console reads `GET /v1/traces` and renders a span tree. Phase 2 replaces the in-memory store with SQLite via Drizzle (ADR 0003), which is implemented with versioned migrations and ingestion-time `runs`/`tool_calls` projections. The normalized run-push contract and user-owned integration profiles (Decision 0002) are next; the Collector and live updates remain deferred.
+Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and protobuf, OTLP/gRPC protobuf, plus in-memory storage; both transports share the normalizer and store. The deterministic mock posts through HTTP, and the Vue console reads `GET /v1/traces` and renders a span tree. Phase 2 replaces the in-memory store with SQLite via Drizzle (ADR 0003), which is implemented with versioned migrations and ingestion-time `runs`/`tool_calls` projections. The normalized run-push contract ([run-push-contract.md](run-push-contract.md)) is implemented; user-owned integration profiles (Decision 0002) are next. The Collector and live updates remain deferred.
 
 ## Responsibilities
 
@@ -50,7 +50,7 @@ The application processing layer validates and preserves source identity/attribu
 
 The system should distinguish receipt at the edge from successful normalization and persistence. Health is based on valid telemetry arriving and being processed, not merely endpoint reachability.
 
-Phase 1 stored traces in memory and bound every record to a server-side `workspace_id`/`project_id`. Phase 2 replaces this with SQLite through Drizzle (ADR 0003): a durable file selected by `AO_DB_PATH`, versioned migrations in `server/drizzle/`, and ingestion-time projections into `runs` and `tool_calls` from standard `gen_ai.*` conventions. Retention is user-configured (`AO_RETENTION_DAYS`, default 7) and enforced server-side at startup and hourly. Raw prompt, response, and tool content stay out by default.
+Phase 1 stored traces in memory and bound every record to a server-side `workspace_id`/`project_id`. Phase 2 replaces this with SQLite through Drizzle (ADR 0003): a durable file selected by `AO_DB_PATH`, versioned migrations in `server/drizzle/`, and ingestion-time projections into `runs` and `tool_calls` from standard `gen_ai.*` conventions. Sources that cannot emit OTLP push normalized runs through `POST /v1/runs` ([contract](run-push-contract.md)); repeat pushes update by `runId`. Retention is user-configured (`AO_RETENTION_DAYS`, default 7) and enforced server-side at startup and hourly. Raw prompt, response, and tool content stay out by default.
 
 ### Frontend
 

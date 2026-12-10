@@ -1,4 +1,5 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const sourceColumns = {
 	workspaceId: text("workspace_id").notNull(),
@@ -35,11 +36,16 @@ export const runs = sqliteTable(
 	{
 		id: integer("id").primaryKey({ autoIncrement: true }),
 		...sourceColumns,
-		traceId: text("trace_id").notNull(),
-		spanId: text("span_id").notNull(),
+		/** Stable run ID: the span ID for OTLP-derived runs, or the client `runId` for pushed runs. */
+		runId: text("run_id").notNull(),
+		/** `span` for OTLP-derived runs, `push` for the normalized run-push contract. */
+		source: text("source").notNull().default("span"),
+		traceId: text("trace_id"),
+		spanId: text("span_id"),
 		parentSpanId: text("parent_span_id"),
 		agentName: text("agent_name"),
-		operationName: text("operation_name").notNull(),
+		/** `gen_ai.operation.name` for OTLP-derived runs; null for pushed runs. */
+		operationName: text("operation_name"),
 		model: text("model"),
 		inputTokens: integer("input_tokens"),
 		outputTokens: integer("output_tokens"),
@@ -49,7 +55,15 @@ export const runs = sqliteTable(
 		endTimeUnixNano: text("end_time_unix_nano").notNull(),
 		receivedAt: text("received_at").notNull(),
 	},
-	(table) => [index("runs_trace_id_idx").on(table.traceId), index("runs_received_at_idx").on(table.receivedAt)],
+	(table) => [
+		index("runs_trace_id_idx").on(table.traceId),
+		index("runs_received_at_idx").on(table.receivedAt),
+		// Partial unique index makes the run-push contract idempotent per source without
+		// constraining OTLP-derived runs, which may legitimately share a span ID across traces.
+		uniqueIndex("runs_push_run_id_idx")
+			.on(table.workspaceId, table.projectId, table.dataSourceId, table.runId)
+			.where(sql`source = 'push'`),
+	],
 );
 
 /** Tool executions derived from `gen_ai.operation.name = execute_tool` spans. */

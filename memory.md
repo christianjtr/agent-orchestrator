@@ -8,13 +8,13 @@ Integration support should primarily be self-service instrumentation/configurati
 
 ## Current milestone
 
-**Phase 1 complete; Phase 2 in progress.** The legacy demo is frozen at tag `v0.1.0-demo`. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, SQLite durable storage, single-workspace tenancy-ready posture) are accepted in ADR 0001, ADR 0002, and ADR 0003. Phase 1 includes a receiver accepting OTLP/HTTP JSON and protobuf and OTLP/gRPC protobuf, query API, health endpoint, deterministic mock, and a minimal Vue trace console that replaces the legacy `src/`. Phase 2 implements SQLite storage through Drizzle (`better-sqlite3`), versioned migrations, ingestion-time `runs`/`tool_calls` projections from `gen_ai.*`, user-configured retention, and mock seeding (ADR 0003, Accepted). The normalized run-push contract and user-owned integration profiles (Decision 0002, Accepted) remain planned.
+**Phase 1 complete; Phase 2 in progress.** The legacy demo is frozen at tag `v0.1.0-demo`. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, SQLite durable storage, single-workspace tenancy-ready posture) are accepted in ADR 0001, ADR 0002, and ADR 0003. Phase 1 includes a receiver accepting OTLP/HTTP JSON and protobuf and OTLP/gRPC protobuf, query API, health endpoint, deterministic mock, and a minimal Vue trace console that replaces the legacy `src/`. Phase 2 implements SQLite storage through Drizzle (`better-sqlite3`), versioned migrations, ingestion-time `runs`/`tool_calls` projections from `gen_ai.*`, the normalized run-push contract, user-configured retention, and mock seeding (ADR 0003, Accepted). User-owned integration profiles (Decision 0002, Accepted) remain planned.
 
 ## Architecture
 
 External runtime or mock → OTLP/HTTP or OTLP/gRPC receiver (Node.js + TypeScript app in Phase 1; OpenTelemetry Collector as the later edge) → validation, tenant binding, mapping and normalization → source-preserving storage and projections → query API / live updates → Vue console.
 
-Phase 1 established in-memory storage bound to a server-side `workspace_id`/`project_id`. Phase 2 replaces it with SQLite through Drizzle (`better-sqlite3`): `server/src/db.ts` opens `AO_DB_PATH` and applies migrations from `server/drizzle/`; `server/src/store.ts` preserves the existing store/query API; `server/src/schema.ts` defines `spans`, `runs`, `tool_calls`, `agent_identity`, and `integrations`; `server/src/projections.ts` derives runs (`invoke_agent`) and tool calls (`execute_tool`) from `gen_ai.*` attributes. Retention uses `AO_RETENTION_DAYS` (default 7) and runs at startup plus hourly; `AO_MAX_SPANS` still caps rows. `pnpm server:seed` reuses the deterministic mock without a running server. `GET /v1/traces` and `/health` are unchanged; counters stay in memory and reset on restart while spans persist. The Collector, PostgreSQL/queueing at scale, the run-push contract, integration profiles, and live updates remain deferred. See `docs/architecture/overview.md`, ADR 0001, ADR 0002, ADR 0003, and Decision 0002.
+Phase 1 established in-memory storage bound to a server-side `workspace_id`/`project_id`. Phase 2 replaces it with SQLite through Drizzle (`better-sqlite3`): `server/src/db.ts` opens `AO_DB_PATH` and applies migrations from `server/drizzle/`; `server/src/store.ts` preserves the existing store/query API; `server/src/schema.ts` defines `spans`, `runs`, `tool_calls`, `agent_identity`, and `integrations`; `server/src/projections.ts` derives runs (`invoke_agent`) and tool calls (`execute_tool`) from `gen_ai.*` attributes. `POST /v1/runs` accepts normalized runs from sources that cannot emit OTLP; `server/src/runs.ts` validates them, a partial unique index on `(workspace, project, data source, run_id) WHERE source = 'push'` makes repeats update instead of duplicate, and the contract is documented in `docs/architecture/run-push-contract.md`. Retention uses `AO_RETENTION_DAYS` (default 7) and runs at startup plus hourly; `AO_MAX_SPANS` still caps rows. `pnpm server:seed` reuses the deterministic mock without a running server. `GET /v1/traces` and `/health` are unchanged; counters stay in memory and reset on restart while rows persist. The Collector, PostgreSQL/queueing at scale, integration profiles, and live updates remain deferred. See `docs/architecture/overview.md`, ADR 0001, ADR 0002, ADR 0003, and Decision 0002.
 
 ## Legacy modules
 
@@ -123,9 +123,16 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - End-to-end: started the server on a temp database, ingested the mock over HTTP (`200 {}`), confirmed 3 spans on disk, restarted the server, and confirmed the trace survived while in-memory counters reset.
 - `pnpm server:seed` on a temp database stored 3 spans, 2 runs, and 1 tool call.
 
+### Phase 2 normalized run push (2026-12-10)
+
+- `POST /v1/runs` accepts normalized runs with the ingest bearer token; workspace/project/data source stay server-bound.
+- Added migration `0001_fresh_cardiac`: `run_id`/`source` columns, nullable span fields, and a partial unique index for pushed runs. The generated backfill was corrected to derive `run_id` from the old `span_id` and set `source = 'span'`.
+- Re-sending a `runId` updates the pushed run instead of duplicating it; OTLP-derived runs are unaffected.
+- Added 5 tests (auth, payload validation, source binding, idempotent update, partial success). Full suite: 8 files / 35 tests.
+
 ## Known constraints and open questions
 
-- No deployment container is defined; containerization is deferred. The `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), bearer auth, SQLite storage through Drizzle, and a query API. The run-push contract and integration-profile work remain planned.
+- No deployment container is defined; containerization is deferred. The `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), the normalized run-push contract, bearer auth, SQLite storage through Drizzle, and a query API. Integration-profile work remains planned.
 - Retention is user-configured (`AO_RETENTION_DAYS`, default 7) and enforced at startup and hourly; the product does not impose a fixed window (ADR 0003).
 - SQLite is single-writer and local; it is not shared across instances. PostgreSQL and queueing remain deferred until load justifies them.
 - Counters are in memory and reset on restart; spans persist.

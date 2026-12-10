@@ -2,7 +2,7 @@ import { asc, count, lt, sql } from "drizzle-orm";
 import { type DatabaseHandle, openDatabase } from "./db.ts";
 import type { StoredSpan } from "./otlp.ts";
 import { projectTelemetry } from "./projections.ts";
-import { type RunRow, runs as runsTable, type SpanRow, spans as spansTable, type ToolCallRow, toolCalls as toolCallsTable } from "./schema.ts";
+import { type NewRunRow, type RunRow, runs as runsTable, type SpanRow, spans as spansTable, type ToolCallRow, toolCalls as toolCallsTable } from "./schema.ts";
 
 export interface TraceSummary {
 	traceId: string;
@@ -16,6 +16,8 @@ export interface StoreCounters {
 	rejectedRequests: number;
 	acceptedSpans: number;
 	rejectedSpans: number;
+	acceptedRuns: number;
+	rejectedRuns: number;
 	lastSeenAt: string | null;
 }
 
@@ -38,6 +40,8 @@ export class TraceStore {
 		rejectedRequests: 0,
 		acceptedSpans: 0,
 		rejectedSpans: 0,
+		acceptedRuns: 0,
+		rejectedRuns: 0,
 		lastSeenAt: null,
 	};
 
@@ -81,6 +85,45 @@ export class TraceStore {
 
 	recordRejectedSpans(count: number): void {
 		this.#counters.rejectedSpans += count;
+	}
+
+	/**
+	 * Inserts pushed runs, or updates them when the same source re-sends the same `runId`.
+	 * Only rows from the run-push contract (`source = 'push'`) conflict; OTLP-derived runs are untouched.
+	 */
+	upsertRuns(rows: NewRunRow[]): void {
+		if (rows.length === 0) {
+			return;
+		}
+		this.#store.db.transaction((tx) => {
+			tx.insert(runsTable)
+				.values(rows)
+				.onConflictDoUpdate({
+					target: [runsTable.workspaceId, runsTable.projectId, runsTable.dataSourceId, runsTable.runId],
+					targetWhere: sql`source = 'push'`,
+					set: {
+						traceId: sql`excluded.trace_id`,
+						agentName: sql`excluded.agent_name`,
+						model: sql`excluded.model`,
+						inputTokens: sql`excluded.input_tokens`,
+						outputTokens: sql`excluded.output_tokens`,
+						statusCode: sql`excluded.status_code`,
+						statusMessage: sql`excluded.status_message`,
+						startTimeUnixNano: sql`excluded.start_time_unix_nano`,
+						endTimeUnixNano: sql`excluded.end_time_unix_nano`,
+						receivedAt: sql`excluded.received_at`,
+					},
+				})
+				.run();
+			trimToCap(tx, runsTable, this.#maxSpans);
+		});
+
+		this.#counters.acceptedRuns += rows.length;
+		this.#counters.lastSeenAt = new Date().toISOString();
+	}
+
+	recordRejectedRuns(count: number): void {
+		this.#counters.rejectedRuns += count;
 	}
 
 	/** Deletes rows received before the retention cutoff. Returns the number of deleted spans. */

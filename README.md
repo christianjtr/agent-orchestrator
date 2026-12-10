@@ -2,7 +2,7 @@
 
 A provider-agnostic observability console for multi-agent systems. It ingests OpenTelemetry/OTLP telemetry from user-owned runtimes and presents traces; it does not execute or orchestrate agents.
 
-Phase 1 is an authenticated OTLP receiver over HTTP (JSON and protobuf) and gRPC (protobuf), a durable SQLite store through Drizzle, a query API, a deterministic mock, and a minimal Vue console with a span tree. Phase 2 is in progress: durable storage and `gen_ai.*` run/tool projections are implemented (ADR 0003); the normalized run-push contract and user-owned integration profiles are planned (Decision 0002). See `docs/architecture/overview.md`, the ADRs in `docs/adr/`, and the product decisions in `docs/decisions/`.
+Phase 1 is an authenticated OTLP receiver over HTTP (JSON and protobuf) and gRPC (protobuf), a durable SQLite store through Drizzle, a query API, a deterministic mock, and a minimal Vue console with a span tree. Phase 2 is in progress: durable storage, `gen_ai.*` run/tool projections, and the normalized run-push contract are implemented (ADR 0003, `docs/architecture/run-push-contract.md`); user-owned integration profiles are planned (Decision 0002). See `docs/architecture/overview.md`, the ADRs in `docs/adr/`, and the product decisions in `docs/decisions/`.
 
 ## Requirements
 
@@ -61,7 +61,7 @@ docs/       Architecture, ADRs, product decisions, roadmap
 - OTLP/HTTP (JSON and protobuf) and OTLP/gRPC (protobuf); TLS is not configured.
 - SQLite storage through Drizzle (`AO_DB_PATH`, default `./data/ao.sqlite`) capped by `AO_MAX_SPANS`.
 - Retention is user-configured (`AO_RETENTION_DAYS`, default 7) and enforced at startup and hourly.
-- No Collector, live updates, or production deployment. The run-push contract and integration profiles are planned (Decision 0002).
+- No Collector, live updates, or production deployment. User-owned integration profiles are planned (Decision 0002).
 - Ingestion requires `AO_INGEST_TOKEN`; `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set. The server binds `127.0.0.1` by default.
 
 The legacy demo is preserved at tag `v0.1.0-demo`.

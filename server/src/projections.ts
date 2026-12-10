@@ -14,6 +14,8 @@ export function projectTelemetry(spans: StoredSpan[]): { runs: NewRunRow[]; tool
 		if (operation === "invoke_agent") {
 			runs.push({
 				...source(span),
+				runId: span.spanId,
+				source: "span",
 				agentName: stringAttribute(span.attributes, "gen_ai.agent.name"),
 				operationName: operation,
 				model: stringAttribute(span.attributes, "gen_ai.request.model") ?? stringAttribute(span.attributes, "gen_ai.response.model"),
