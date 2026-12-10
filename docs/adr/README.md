@@ -10,4 +10,4 @@ Accepted ADRs are not silently rewritten. If a decision changes, create a new AD
 
 - [0001 — OTLP ingestion architecture](0001-otlp-ingestion-architecture.md) — Accepted
 - [0002 — Backend runtime, Phase 1 storage, and tenancy posture](0002-backend-runtime-and-phase-1-storage.md) — Accepted
-- [0003 — Durable storage with SQLite and Drizzle](0003-sqlite-durable-storage.md) — Proposed
+- [0003 — Durable storage with SQLite and Drizzle](0003-sqlite-durable-storage.md) — Accepted

@@ -10,6 +10,8 @@ const config: ServerConfig = {
 	dataSourceId: "ds-mock",
 	maxBodyBytes: 64 * 1024,
 	maxSpans: 100,
+	dbPath: ":memory:",
+	retentionDays: 7,
 	host: "127.0.0.1",
 	port: 0,
 	grpcPort: 0,

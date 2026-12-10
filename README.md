@@ -2,7 +2,7 @@
 
 A provider-agnostic observability console for multi-agent systems. It ingests OpenTelemetry/OTLP telemetry from user-owned runtimes and presents traces; it does not execute or orchestrate agents.
 
-Phase 1 is a trace-ingestion spike: an authenticated OTLP receiver over HTTP (JSON and protobuf) and gRPC (protobuf), an in-memory store, a query API, a deterministic mock, and a minimal Vue console with a span tree. Phase 2 is planned: SQLite durable storage through Drizzle (ADR 0003), a documented normalized run-push contract, and user-owned integration profiles (Decision 0002). See `docs/architecture/overview.md`, the ADRs in `docs/adr/`, and the product decisions in `docs/decisions/`.
+Phase 1 is an authenticated OTLP receiver over HTTP (JSON and protobuf) and gRPC (protobuf), a durable SQLite store through Drizzle, a query API, a deterministic mock, and a minimal Vue console with a span tree. Phase 2 is in progress: durable storage and `gen_ai.*` run/tool projections are implemented (ADR 0003); the normalized run-push contract and user-owned integration profiles are planned (Decision 0002). See `docs/architecture/overview.md`, the ADRs in `docs/adr/`, and the product decisions in `docs/decisions/`.
 
 ## Requirements
 
@@ -23,6 +23,9 @@ pnpm dev
 
 # Terminal 3: send deterministic telemetry through the real ingestion path
 AO_INGEST_TOKEN="change-me" pnpm server:mock
+
+# Or seed the SQLite database directly (no running server required)
+AO_DB_PATH="./data/ao.sqlite" pnpm server:seed
 ```
 
 Configuration is documented in `server/README.md`. The mock requires no provider credentials.
@@ -40,6 +43,8 @@ Configuration is documented in `server/README.md`. The mock requires no provider
 | `pnpm server:start` | Start the receiver from TypeScript. |
 | `pnpm server:dev` | Receiver in watch mode. |
 | `pnpm server:mock` | Send the deterministic OTLP payload. |
+| `pnpm server:seed` | Seed the SQLite database from the deterministic mock. |
+| `pnpm db:generate` | Generate a Drizzle migration after a schema change. |
 | `pnpm server:test` | Server tests. |
 | `pnpm server:typecheck` | Type-check the server. |
 
@@ -47,15 +52,16 @@ Configuration is documented in `server/README.md`. The mock requires no provider
 
 ```text
 src/        Vue 3 console: trace list, span tree, span attributes
-server/     Fastify 5 OTLP/HTTP receiver, OTLP/gRPC receiver, in-memory store, query API, mock
+server/     Fastify 5 OTLP/HTTP receiver, OTLP/gRPC receiver, SQLite store, query API, mock
 docs/       Architecture, ADRs, product decisions, roadmap
 ```
 
 ## Limits
 
 - OTLP/HTTP (JSON and protobuf) and OTLP/gRPC (protobuf); TLS is not configured.
-- In-memory storage: data is lost on restart and capped by `AO_MAX_SPANS`.
-- No Collector, durable storage, live updates, or production deployment. Durable storage, run ingestion, and integration profiles are planned (ADR 0003, Decision 0002).
+- SQLite storage through Drizzle (`AO_DB_PATH`, default `./data/ao.sqlite`) capped by `AO_MAX_SPANS`.
+- Retention is user-configured (`AO_RETENTION_DAYS`, default 7) and enforced at startup and hourly.
+- No Collector, live updates, or production deployment. The run-push contract and integration profiles are planned (Decision 0002).
 - Ingestion requires `AO_INGEST_TOKEN`; `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set. The server binds `127.0.0.1` by default.
 
 The legacy demo is preserved at tag `v0.1.0-demo`.

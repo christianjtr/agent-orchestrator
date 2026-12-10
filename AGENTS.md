@@ -22,7 +22,7 @@ Agent Orchestrator is a visual, provider-agnostic observability console for mult
 - GSAP animations must reflect real application state and events. Avoid animating every telemetry update; respect reduced-motion preferences and clean up animations with component lifecycle.
 - Keep the initial implementation small. Add queues, extra signals, or other infrastructure only when a measured requirement justifies them.
 
-The target architecture and Phase 1 decisions are recorded in `docs/architecture/overview.md`, `docs/adr/0001-otlp-ingestion-architecture.md`, and `docs/adr/0002-backend-runtime-and-phase-1-storage.md`; their implementation status must not be overstated.
+The target architecture and Phase 1 decisions are recorded in `docs/architecture/overview.md`, `docs/adr/0001-otlp-ingestion-architecture.md`, `docs/adr/0002-backend-runtime-and-phase-1-storage.md`, and `docs/adr/0003-sqlite-durable-storage.md`; their implementation status must not be overstated.
 
 ## Coding and dependency conventions
 
