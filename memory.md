@@ -8,13 +8,13 @@ Integration support should primarily be self-service instrumentation/configurati
 
 ## Current milestone
 
-**Phase 1 OTLP ingestion.** The legacy demo is frozen at tag `v0.1.0-demo` and published. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, in-memory spike storage, single-workspace tenancy-ready posture) are accepted in ADR 0001 and ADR 0002. Phase 1 now includes a receiver accepting OTLP/HTTP JSON and protobuf, an in-memory store, query API, health endpoint, deterministic mock, and a minimal Vue trace console that replaces the legacy `src/`. The gRPC transport, durable storage, and live updates are pending.
+**Phase 1 OTLP ingestion.** The legacy demo is frozen at tag `v0.1.0-demo` and published. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, in-memory spike storage, single-workspace tenancy-ready posture) are accepted in ADR 0001 and ADR 0002. Phase 1 now includes a receiver accepting OTLP/HTTP JSON and protobuf and OTLP/gRPC protobuf, an in-memory store, query API, health endpoint, deterministic mock, and a minimal Vue trace console that replaces the legacy `src/`. Durable storage and live updates are pending.
 
 ## Architecture
 
-External runtime or mock → OTLP/HTTP receiver (Node.js + TypeScript app in Phase 1; OpenTelemetry Collector as the later edge) → validation, tenant binding, mapping and normalization → source-preserving storage and projections → query API / live updates → Vue console.
+External runtime or mock → OTLP/HTTP or OTLP/gRPC receiver (Node.js + TypeScript app in Phase 1; OpenTelemetry Collector as the later edge) → validation, tenant binding, mapping and normalization → source-preserving storage and projections → query API / live updates → Vue console.
 
-Phase 1 uses in-memory storage as a spike and binds every record to a server-side `workspace_id`/`project_id`. Implemented in `server/`: Fastify 5 receiver at `POST /v1/traces` (OTLP/HTTP JSON and protobuf, Bearer token), minimal span normalization, capped store, `GET /v1/traces` query API, `GET /health`, and a deterministic mock that posts through the same endpoint. Protobuf is decoded by a vendored OTLP schema subset (`protobufjs`) into the same JSON-shaped model the normalizer validates. The Vue console in `src/` lists traces and renders a span tree with status, timing, and attributes. The Collector, durable storage (PostgreSQL leading candidate), the gRPC transport, and the live-update transport are deferred. See `docs/architecture/overview.md`, ADR 0001, and ADR 0002.
+Phase 1 uses in-memory storage as a spike and binds every record to a server-side `workspace_id`/`project_id`. Implemented in `server/`: Fastify 5 receiver at `POST /v1/traces` (OTLP/HTTP JSON and protobuf, Bearer token), an OTLP/gRPC `TraceService/Export` receiver (`@grpc/grpc-js`, Bearer token via metadata), minimal span normalization, capped store, `GET /v1/traces` query API, `GET /health`, and a deterministic mock that posts through HTTP. Protobuf is decoded by a vendored OTLP schema subset (`protobufjs`) into the same JSON-shaped model the normalizer validates; HTTP and gRPC share that normalizer, store, and counters. The Vue console in `src/` lists traces and renders a span tree with status, timing, and attributes. The Collector, durable storage (PostgreSQL leading candidate), and the live-update transport are deferred. See `docs/architecture/overview.md`, ADR 0001, and ADR 0002.
 
 ## Legacy modules
 
@@ -102,10 +102,17 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - Removed unused direct dependencies: `@ngneat/falso`, `lodash`, `@types/lodash`.
 - Removed the legacy Docker block (`Dockerfile`, `docker-compose.yml`, `docker:build`, `.env.development`); no deployment container is defined.
 
+### Phase 1 gRPC transport (2026-12-10)
+
+- Added OTLP/gRPC `TraceService/Export` on `AO_HOST:AO_GRPC_PORT` (default `127.0.0.1:4317`) with `@grpc/grpc-js`, reusing the vendored protobuf schema, normalizer, store, and counters.
+- Bearer token is read from the `authorization` metadata; wrong/missing tokens return `UNAUTHENTICATED`, malformed protobuf returns `INVALID_ARGUMENT`, invalid spans return `partialSuccess`.
+- Added 5 gRPC tests (server-side binding, partial success, auth, malformed payload, shared store with the HTTP query API); 27 tests total.
+- `pnpm-workspace.yaml` also sets `allowBuilds: protobufjs: false` for the transitive `protobufjs@7` postinstall warning check.
+
 ## Known constraints and open questions
 
-- No deployment container is defined; containerization is deferred. The Phase 1 `server/` adds OTLP ingestion (JSON and protobuf), bearer auth, an in-memory store, and a query API, but no durable persistence.
-- The gRPC transport (port 4317) is not implemented; only OTLP/HTTP is accepted.
+- No deployment container is defined; containerization is deferred. The Phase 1 `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), bearer auth, an in-memory store, and a query API, but no durable persistence.
+- gRPC and HTTP have no TLS configuration and bind `127.0.0.1` by default; production transport security is still open.
 - The console refreshes on demand; it has no polling, live-update transport, or workflow graph.
 - `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set; the server binds `127.0.0.1` by default and the console does not embed tokens.
 - Decide deployment/tenant scale, durable storage, retention, credential lookup/revocation, and whether to introduce durable queueing after the ingestion spike.

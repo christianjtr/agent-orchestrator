@@ -2,10 +2,10 @@
 
 ## 1. Current Context
 
-- **Milestone:** Repository hygiene (post-Phase 1).
-- **Active branch:** `chore/cleanup/docker-deps-builds` (from `main` `551022b`).
-- **Current task:** Review and commit the Docker/dependency/build-script cleanup.
-- **Status:** The legacy Docker block and unused dependencies are removed, installs exit cleanly, and no deployment container is defined yet.
+- **Milestone:** Phase 1 trace ingestion complete over HTTP and gRPC.
+- **Active branch:** `feat/ingestion/grpc-otlp` (from `main` `3cbc724`).
+- **Current task:** Review and commit the OTLP/gRPC transport.
+- **Status:** `main` contains the HTTP receiver, query API, span-tree console, protobuf, and repository cleanup. This branch adds the OTLP/gRPC receiver; durable storage and live updates remain pending.
 
 ## 2. Completed Work
 
@@ -32,12 +32,16 @@
 - Removed the legacy Docker block (`Dockerfile`, `docker-compose.yml`, `docker:build`, `.env.development`).
 - Removed unused direct dependencies `@ngneat/falso`, `lodash`, and `@types/lodash`.
 - Added `pnpm-workspace.yaml` with `allowBuilds` for `esbuild`; installs now exit 0.
+- Added OTLP/gRPC `TraceService/Export` (`@grpc/grpc-js`) on `AO_HOST:AO_GRPC_PORT` (default `127.0.0.1:4317`).
+- The gRPC handler reuses the vendored protobuf schema, normalizer, store, and counters; it reads the bearer token from the `authorization` metadata.
+- gRPC status mapping: `UNAUTHENTICATED` for a missing/wrong token, `INVALID_ARGUMENT` for a malformed payload, and `partialSuccess` for invalid spans.
+- Added 5 gRPC tests; 27 tests total.
+- Extracted the constant-time bearer check to `server/src/auth.ts` so HTTP and gRPC share it.
 
 ## 3. Remaining Work
 
 ### Required next steps
 
-- Add the OTLP gRPC transport (port 4317).
 - Replace in-memory storage with a durable engine.
 
 ### Outstanding design work
@@ -51,7 +55,7 @@
 
 ### Known limitations
 
-- OTLP/HTTP JSON and protobuf; the gRPC transport (port 4317) is not accepted.
+- OTLP/HTTP (JSON and protobuf) and OTLP/gRPC (protobuf). Neither transport configures TLS; both bind `127.0.0.1` by default.
 - In-memory store: data is lost on restart and capped by `AO_MAX_SPANS`.
 - No Collector, durable queue, live updates, or deployment container.
 - The console refreshes on demand; it does not poll or subscribe.
@@ -66,24 +70,21 @@
 
 Commands run on this branch:
 
-- `pnpm install --frozen-lockfile`: passed (exit 0; `allowBuilds` permits the `esbuild` script).
-- `pnpm test --run`: passed, 5 files / 22 tests.
+- `pnpm install --frozen-lockfile`: passed (exit 0; `allowBuilds` permits `esbuild` and denies the `protobufjs@7` postinstall check).
+- `pnpm test --run`: passed, 6 files / 27 tests.
 - `pnpm build`: passed.
 - `pnpm lint`: passed (6 files).
 - `pnpm lint:css`: passed.
 - `pnpm server:typecheck`: passed.
-- `pnpm lint:server`: passed (11 files).
-- `pnpm why lodash` and `pnpm why @ngneat/falso`: no remaining references.
-- Grep for the removed Docker/env references: only the handoff/memory notes remain.
+- `pnpm lint:server`: passed (14 files).
 
 ## 6. Git Status
 
-- **Branch:** `chore/cleanup/docker-deps-builds`, based on `main` (`551022b`).
-- **Created:** `pnpm-workspace.yaml` (`allowBuilds` for `esbuild`).
-- **Deleted:** `Dockerfile`, `docker-compose.yml`, `.env.development`.
-- **Modified:** `package.json`, `pnpm-lock.yaml`, `HANDOFF.md`, `memory.md`, `docs/architecture/overview.md`, `docs/roadmap/roadmap.md`.
+- **Branch:** `feat/ingestion/grpc-otlp`, based on `main` (`3cbc724`).
+- **Created:** `server/src/auth.ts`, `server/src/grpc.ts`, `server/test/grpc.test.ts`.
+- **Modified:** `server/src/app.ts`, `server/src/config.ts`, `server/src/index.ts`, `server/src/otlp-protobuf.ts`, `server/test/*.test.ts`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `README.md`, `server/README.md`, `HANDOFF.md`, `memory.md`, `docs/architecture/overview.md`, `docs/roadmap/roadmap.md`.
 - **Review:** pending human review; nothing staged or committed on this branch.
 
 ## 7. Recommended Next Action
 
-Review and commit this cleanup, then add the OTLP gRPC transport (most SDK exporters default to gRPC on 4317) and replace in-memory storage with a durable engine. Define the deployment container only after the runtime and storage topology are decided.
+Review and commit the OTLP/gRPC transport, then replace in-memory storage with a durable engine (ADR required). The deterministic mock still posts over HTTP; it can exercise gRPC later if needed.

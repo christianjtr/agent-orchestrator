@@ -23,6 +23,7 @@
 		"lint:server": "biome lint ./server"
 	},
 	"dependencies": {
+		"@grpc/grpc-js": "^1.14.7",
 		"fastify": "^5.12.8",
 		"protobufjs": "^8.8.1",
 		"vue": "^3.5.24"

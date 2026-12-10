@@ -2,7 +2,7 @@
 
 A provider-agnostic observability console for multi-agent systems. It ingests OpenTelemetry/OTLP telemetry from user-owned runtimes and presents traces; it does not execute or orchestrate agents.
 
-Phase 1 is a trace-ingestion spike: an authenticated OTLP/HTTP JSON receiver, an in-memory store, a query API, a deterministic mock, and a minimal Vue console with a span tree. See `docs/architecture/overview.md` and the accepted ADRs in `docs/adr/`.
+Phase 1 is a trace-ingestion spike: an authenticated OTLP receiver over HTTP (JSON and protobuf) and gRPC (protobuf), an in-memory store, a query API, a deterministic mock, and a minimal Vue console with a span tree. See `docs/architecture/overview.md` and the accepted ADRs in `docs/adr/`.
 
 ## Requirements
 
@@ -14,7 +14,7 @@ Phase 1 is a trace-ingestion spike: an authenticated OTLP/HTTP JSON receiver, an
 ```sh
 pnpm install
 
-# Terminal 1: authenticated OTLP receiver on 127.0.0.1:4318
+# Terminal 1: authenticated OTLP receiver (HTTP 4318 and gRPC 4317 on 127.0.0.1)
 export AO_INGEST_TOKEN="change-me"
 pnpm server:start
 
@@ -47,13 +47,13 @@ Configuration is documented in `server/README.md`. The mock requires no provider
 
 ```text
 src/        Vue 3 console: trace list, span tree, span attributes
-server/     Fastify 5 OTLP/HTTP receiver, in-memory store, query API, mock
+server/     Fastify 5 OTLP/HTTP receiver, OTLP/gRPC receiver, in-memory store, query API, mock
 docs/       Architecture, ADRs, product decisions, roadmap
 ```
 
 ## Limits
 
-- OTLP/HTTP JSON and protobuf; the gRPC transport is not accepted.
+- OTLP/HTTP (JSON and protobuf) and OTLP/gRPC (protobuf); TLS is not configured.
 - In-memory storage: data is lost on restart and capped by `AO_MAX_SPANS`.
 - No Collector, durable storage, live updates, or production deployment.
 - Ingestion requires `AO_INGEST_TOKEN`; `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set. The server binds `127.0.0.1` by default.

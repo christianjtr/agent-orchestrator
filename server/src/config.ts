@@ -9,6 +9,7 @@ export interface ServerConfig {
 	maxSpans: number;
 	host: string;
 	port: number;
+	grpcPort: number;
 }
 
 const DEFAULT_MAX_BODY_BYTES = 5 * 1024 * 1024;
@@ -30,6 +31,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
 		maxSpans: positiveInt(env.AO_MAX_SPANS, DEFAULT_MAX_SPANS),
 		host: env.AO_HOST ?? "127.0.0.1",
 		port: positiveInt(env.AO_PORT, 4318),
+		grpcPort: positiveInt(env.AO_GRPC_PORT, 4317),
 	};
 }
 

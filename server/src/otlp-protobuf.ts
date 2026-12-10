@@ -7,6 +7,8 @@ syntax = "proto3";
 package opentelemetry.proto.collector.trace.v1;
 
 message ExportTraceServiceRequest { repeated ResourceSpans resource_spans = 1; }
+message ExportTraceServiceResponse { ExportTracePartialSuccess partial_success = 1; }
+message ExportTracePartialSuccess { int64 rejected_spans = 1; string error_message = 2; }
 message ResourceSpans { Resource resource = 1; repeated ScopeSpans scope_spans = 2; string schema_url = 3; }
 message ScopeSpans { Scope scope = 1; repeated Span spans = 2; string schema_url = 3; }
 message Resource { repeated KeyValue attributes = 1; uint32 dropped_attributes_count = 2; }
@@ -48,7 +50,17 @@ message ArrayValue { repeated AnyValue values = 1; }
 message KeyValueList { repeated KeyValue values = 1; }
 `;
 
-const ExportTraceServiceRequest = protobuf.parse(SCHEMA).root.lookupType("opentelemetry.proto.collector.trace.v1.ExportTraceServiceRequest");
+const ROOT = protobuf.parse(SCHEMA).root;
+const ExportTraceServiceRequest = ROOT.lookupType("opentelemetry.proto.collector.trace.v1.ExportTraceServiceRequest");
+const ExportTraceServiceResponse = ROOT.lookupType("opentelemetry.proto.collector.trace.v1.ExportTraceServiceResponse");
+
+/** OTLP export response. A missing `partialSuccess` means every span was accepted. */
+export interface TraceExportResponse {
+	partialSuccess?: {
+		rejectedSpans: number;
+		errorMessage?: string;
+	};
+}
 
 /** Decodes an OTLP/HTTP protobuf export request into the JSON-shaped model the normalizer already validates. */
 export function decodeTraceRequest(body: Uint8Array): OtlpTraceRequest {
@@ -102,6 +114,34 @@ export function encodeTraceRequest(body: OtlpTraceRequest): Buffer {
 	};
 
 	return Buffer.from(ExportTraceServiceRequest.encode(ExportTraceServiceRequest.fromObject(message)).finish());
+}
+
+/** Encodes an OTLP export response. An empty response encodes to an empty message. */
+export function encodeTraceResponse(body: TraceExportResponse = {}): Buffer {
+	if (!body.partialSuccess) {
+		return Buffer.alloc(0);
+	}
+	const message = ExportTraceServiceResponse.fromObject(body);
+	return Buffer.from(ExportTraceServiceResponse.encode(message).finish());
+}
+
+/** Decodes an OTLP export response. Used by tests and tooling. */
+export function decodeTraceResponse(body: Uint8Array): TraceExportResponse {
+	const raw = ExportTraceServiceResponse.toObject(ExportTraceServiceResponse.decode(body), {
+		longs: Number,
+		defaults: false,
+		objects: true,
+	}) as Record<string, unknown>;
+	const partial = isRecord(raw.partialSuccess) ? raw.partialSuccess : undefined;
+	if (!partial) {
+		return {};
+	}
+	return {
+		partialSuccess: {
+			rejectedSpans: numberOrUndefined(partial.rejectedSpans) ?? 0,
+			errorMessage: stringOrUndefined(partial.errorMessage),
+		},
+	};
 }
 
 function span(raw: Record<string, unknown>): OtlpSpan {
