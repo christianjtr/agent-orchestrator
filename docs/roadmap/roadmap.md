@@ -33,7 +33,7 @@ Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace inge
 
 **Goal:** keep a short, user-configured history of traces and runs, and let users connect runtimes through profiles and a documented contract without changing Agent Orchestrator.
 
-**Status: in progress. Durable SQLite storage, ingestion-time projections, the normalized run-push contract, retention, mock seeding, and a validated versioned integration-profile catalog are implemented (ADR 0003, ADR 0006 Accepted); integration ownership is recorded in Decision 0002. Provider-specific profiles and management UI remain pending.**
+**Status: in progress. Durable SQLite storage, ingestion-time projections, the normalized run-push contract, retention, mock seeding, a validated versioned integration-profile catalog, and a read-only console view of profiles are implemented (ADR 0003, ADR 0006 Accepted); integration ownership is recorded in Decision 0002. Provider-specific profiles, profile assignment, and management UI remain pending.**
 
 - [x] Replace in-memory storage with SQLite through Drizzle (`better-sqlite3`), with versioned migrations (ADR 0003).
 - [x] Derive `runs` and `tool_calls` at ingestion from standard `gen_ai.*` conventions, without inventing missing fields.
@@ -41,6 +41,7 @@ Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace inge
 - [x] Add the documented normalized run-push contract (`POST /v1/runs`).
 - [x] Reuse the deterministic mock to seed the local database.
 - [x] Add a validated, versioned integration-profile catalog as data (schema + generic OTLP profile), served read-only.
+- [x] Show profile capabilities, setup steps, mapping suggestions, and limitations in a read-only console view.
 - [ ] Add a metrics query API and dashboards over runs: agents, models, tools, cost, and errors.
 - [ ] Add Integrations/Data Sources management and scoped credential lifecycle.
 - [ ] Add Generic OTLP setup and a connectivity/valid-telemetry wizard.

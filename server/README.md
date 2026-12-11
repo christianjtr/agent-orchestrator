@@ -52,7 +52,7 @@ Integration profiles are user-editable JSON data in `config/integration-profiles
 - `GET /health` — source binding and received/rejected/processed counters.
 - gRPC `opentelemetry.proto.collector.trace.v1.TraceService/Export` — OTLP/gRPC traces on `AO_HOST:AO_GRPC_PORT`. The token goes in the `authorization` metadata (`Bearer <AO_INGEST_TOKEN>`). Missing or wrong tokens return `UNAUTHENTICATED`; malformed protobuf returns `INVALID_ARGUMENT`; invalid spans are reported in `partialSuccess`.
 
-The console reads `GET /v1/traces` through Vite's dev proxy.
+The console reads `GET /v1/traces` and `GET /v1/integrations/profiles` through Vite's dev proxy.
 
 ## Data
 
