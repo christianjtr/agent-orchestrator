@@ -82,3 +82,27 @@ export interface IntegrationProfile {
 export interface IntegrationProfilesResponse {
 	profiles: IntegrationProfile[];
 }
+
+export interface RunMetrics {
+	runs: number;
+	errors: number;
+	inputTokens: number;
+	outputTokens: number;
+}
+
+export interface RunGroupMetrics extends RunMetrics {
+	key: string | null;
+}
+
+export interface ToolGroupMetrics {
+	key: string | null;
+	calls: number;
+	errors: number;
+}
+
+export interface MetricsSummary {
+	totals: RunMetrics;
+	agents: RunGroupMetrics[];
+	models: RunGroupMetrics[];
+	tools: ToolGroupMetrics[];
+}

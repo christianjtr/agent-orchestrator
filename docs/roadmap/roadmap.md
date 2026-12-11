@@ -33,7 +33,7 @@ Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace inge
 
 **Goal:** keep a short, user-configured history of traces and runs, and let users connect runtimes through profiles and a documented contract without changing Agent Orchestrator.
 
-**Status: in progress. Durable SQLite storage, ingestion-time projections, the normalized run-push contract, retention, mock seeding, a validated versioned integration-profile catalog with generic and provider profiles, and a read-only console view of profiles are implemented (ADR 0003, ADR 0006 Accepted); integration ownership is recorded in Decision 0002. Profile assignment, management UI, language splits, and deeper provider verification remain pending.**
+**Status: in progress. Durable SQLite storage, ingestion-time projections, the normalized run-push contract, retention, mock seeding, a validated versioned integration-profile catalog with generic and provider profiles, a read-only console view of profiles, and a run metrics API/dashboard are implemented (ADR 0003, ADR 0006, Decision 0003 Accepted); integration ownership is recorded in Decision 0002. Cost, trends, profile assignment, management UI, language splits, and deeper provider verification remain pending.**
 
 - [x] Replace in-memory storage with SQLite through Drizzle (`better-sqlite3`), with versioned migrations (ADR 0003).
 - [x] Derive `runs` and `tool_calls` at ingestion from standard `gen_ai.*` conventions, without inventing missing fields.
@@ -42,7 +42,8 @@ Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace inge
 - [x] Reuse the deterministic mock to seed the local database.
 - [x] Add a validated, versioned integration-profile catalog as data (schema + generic OTLP profile), served read-only.
 - [x] Show profile capabilities, setup steps, mapping suggestions, and limitations in a read-only console view.
-- [ ] Add a metrics query API and dashboards over runs: agents, models, tools, cost, and errors.
+- [x] Add a metrics query API and read-only dashboard over runs: agents, models, tools, reported tokens, and errors.
+- [ ] Add cost estimation from user-provided pricing and trend/time-window views.
 - [ ] Add Integrations/Data Sources management and scoped credential lifecycle.
 - [ ] Add Generic OTLP setup and a connectivity/valid-telemetry wizard.
 - [x] Add provider profiles for Claude Agent SDK, OpenAI Agents SDK, and LangGraph using the catalog format, with explicitly conservative capabilities.
@@ -74,7 +75,7 @@ Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace inge
 ## Not yet decided
 
 - PostgreSQL and durable queueing for hosted or multi-workspace scale; SQLite is the prototype choice (ADR 0003).
-- Metrics aggregate definitions (error rate, p95, cost estimation); the integration-profile catalog format is decided in ADR 0006, while untested provider runtimes and language-specific profile content remain open.
+- Cost estimation and trend/time-window metrics; base run aggregates are defined in Decision 0003. The integration-profile catalog format is decided in ADR 0006, while untested provider runtimes and language-specific profile content remain open.
 - Multi-workspace/project provisioning and isolation beyond the Phase 1 single-workspace posture.
 - Live-update transport from backend to the console.
 - Reprocessing behavior after a mapping changes.

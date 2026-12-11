@@ -1,4 +1,4 @@
-import type { IntegrationProfilesResponse, TracesResponse } from "./types";
+import type { IntegrationProfilesResponse, MetricsSummary, TracesResponse } from "./types";
 
 export async function fetchTraces(): Promise<TracesResponse> {
 	const response = await fetch("/v1/traces");
@@ -14,4 +14,12 @@ export async function fetchIntegrationProfiles(): Promise<IntegrationProfilesRes
 		throw new Error(`GET /v1/integrations/profiles failed with ${response.status}`);
 	}
 	return (await response.json()) as IntegrationProfilesResponse;
+}
+
+export async function fetchRunMetrics(): Promise<MetricsSummary> {
+	const response = await fetch("/v1/runs/metrics");
+	if (!response.ok) {
+		throw new Error(`GET /v1/runs/metrics failed with ${response.status}`);
+	}
+	return (await response.json()) as MetricsSummary;
 }

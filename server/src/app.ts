@@ -6,6 +6,7 @@ import { TraceStore } from "./storage/store.ts";
 import type { HttpContext } from "./transport/http/context.ts";
 import { registerHealthRoute } from "./transport/http/health.ts";
 import { registerIntegrationRoutes } from "./transport/http/integrations.ts";
+import { registerMetricsRoutes } from "./transport/http/metrics.ts";
 import { registerRunRoutes } from "./transport/http/runs.ts";
 import { registerTraceRoutes } from "./transport/http/traces.ts";
 
@@ -34,6 +35,7 @@ export function buildServer(config: ServerConfig, profiles: IntegrationProfile[]
 	registerHealthRoute(app, context);
 	registerTraceRoutes(app, context);
 	registerRunRoutes(app, context);
+	registerMetricsRoutes(app, context);
 	registerIntegrationRoutes(app, context);
 
 	return app;
