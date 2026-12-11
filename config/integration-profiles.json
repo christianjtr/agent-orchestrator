@@ -1,0 +1,59 @@
+{
+	"profiles": [
+		{
+			"id": "generic-otlp",
+			"version": "1.0.0",
+			"name": "Generic OTLP",
+			"description": "Any runtime that can export OpenTelemetry traces over OTLP/HTTP or OTLP/gRPC.",
+			"docsUrl": "https://opentelemetry.io/docs/",
+			"signals": {
+				"traces": "supported",
+				"metrics": "unsupported",
+				"logs": "unsupported"
+			},
+			"setupSteps": [
+				"Configure the OpenTelemetry SDK in your runtime to export traces over OTLP.",
+				"Send OTLP/HTTP to http://127.0.0.1:4318/v1/traces or OTLP/gRPC to 127.0.0.1:4317.",
+				"Authenticate with Authorization: Bearer $AO_INGEST_TOKEN (or the authorization gRPC metadata).",
+				"Export gen_ai.* attributes when available so runs and tool calls can be projected."
+			],
+			"mappingSuggestions": [
+				{
+					"sourceAttribute": "gen_ai.operation.name",
+					"targetField": "operationName",
+					"required": true,
+					"note": "invoke_agent derives a run; execute_tool derives a tool call."
+				},
+				{
+					"sourceAttribute": "gen_ai.agent.name",
+					"targetField": "agentName",
+					"required": false
+				},
+				{
+					"sourceAttribute": "gen_ai.request.model",
+					"targetField": "model",
+					"required": false
+				},
+				{
+					"sourceAttribute": "gen_ai.usage.input_tokens",
+					"targetField": "inputTokens",
+					"required": false
+				},
+				{
+					"sourceAttribute": "gen_ai.usage.output_tokens",
+					"targetField": "outputTokens",
+					"required": false
+				},
+				{
+					"sourceAttribute": "gen_ai.tool.name",
+					"targetField": "toolName",
+					"required": false
+				}
+			],
+			"limitations": [
+				"Only traces are ingested; metrics and logs are ignored.",
+				"Prompts, responses, tool inputs, and tool outputs are not stored."
+			]
+		}
+	]
+}
