@@ -5,8 +5,8 @@ import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.ts";
 import type { ServerConfig } from "../src/config.ts";
-import { buildTracePayload } from "../src/mock.ts";
-import { normalizeTraceRequest } from "../src/otlp.ts";
+import { buildTracePayload } from "../src/dev/mock.ts";
+import { normalizeTraceRequest } from "../src/ingest/otlp.ts";
 
 const config: ServerConfig = {
 	ingestToken: "test-token",
@@ -77,7 +77,7 @@ describe("SQLite trace store", () => {
 
 		const old = new Date(Date.now() - 8 * 86_400_000).toISOString();
 		const expired = normalizeTraceRequest(buildTracePayload("expired"), { workspaceId: "ws-1", projectId: "proj-1", dataSourceId: "ds-1" }, old);
-		server.traceStore.add(expired.spans);
+		server.traceStore.add(expired.records);
 		expect(server.traceStore.storedSpans).toBe(6);
 
 		expect(server.traceStore.prune()).toBe(3);

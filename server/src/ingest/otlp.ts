@@ -1,17 +1,11 @@
-export interface OtlpAttributeValue {
-	stringValue?: string;
-	boolValue?: boolean;
-	intValue?: string | number;
-	doubleValue?: number;
-	arrayValue?: { values?: OtlpAttributeValue[] };
-	kvlistValue?: { values?: OtlpAttribute[] };
-	bytesValue?: string;
-}
-
-export interface OtlpAttribute {
-	key?: string;
-	value?: OtlpAttributeValue;
-}
+import {
+	type IngestionResult,
+	InvalidPayloadError,
+	type OtlpAttribute,
+	parseTimestamp,
+	type StoredSpan,
+	type TelemetrySource,
+} from "../domain.ts";
 
 export interface OtlpSpan {
 	traceId?: string;
@@ -40,37 +34,10 @@ export interface OtlpTraceRequest {
 	resourceSpans?: OtlpResourceSpans[];
 }
 
-export interface StoredSpan {
-	workspaceId: string;
-	projectId: string;
-	dataSourceId: string;
-	traceId: string;
-	spanId: string;
-	parentSpanId: string | null;
-	name: string;
-	kind: number | string | null;
-	startTimeUnixNano: string;
-	endTimeUnixNano: string;
-	status: { code: number | string | null; message: string | null };
-	resourceAttributes: OtlpAttribute[];
-	scope: { name: string | null; version: string | null };
-	attributes: OtlpAttribute[];
-	receivedAt: string;
-}
-
-export type TelemetrySource = Pick<StoredSpan, "workspaceId" | "projectId" | "dataSourceId">;
-
-export class InvalidPayloadError extends Error {
-	constructor(message: string) {
-		super(message);
-		this.name = "InvalidPayloadError";
-	}
-}
-
 const TRACE_ID = /^[0-9a-f]{32}$/i;
 const SPAN_ID = /^[0-9a-f]{16}$/i;
 
-export function normalizeTraceRequest(body: unknown, source: TelemetrySource, receivedAt: string): { spans: StoredSpan[]; rejected: number } {
+export function normalizeTraceRequest(body: unknown, source: TelemetrySource, receivedAt: string): IngestionResult<StoredSpan> {
 	if (!isRecord(body)) {
 		throw new InvalidPayloadError("Request body must be a JSON object");
 	}
@@ -78,7 +45,7 @@ export function normalizeTraceRequest(body: unknown, source: TelemetrySource, re
 		throw new InvalidPayloadError("resourceSpans must be an array");
 	}
 
-	const spans: StoredSpan[] = [];
+	const records: StoredSpan[] = [];
 	let rejected = 0;
 
 	for (const resourceSpans of body.resourceSpans) {
@@ -110,7 +77,7 @@ export function normalizeTraceRequest(body: unknown, source: TelemetrySource, re
 					},
 				});
 				if (span) {
-					spans.push(span);
+					records.push(span);
 				} else {
 					rejected += 1;
 				}
@@ -118,7 +85,7 @@ export function normalizeTraceRequest(body: unknown, source: TelemetrySource, re
 		}
 	}
 
-	return { spans, rejected };
+	return { records, rejected };
 }
 
 function normalizeSpan(raw: unknown, source: TelemetrySource, receivedAt: string, context: Pick<StoredSpan, "resourceAttributes" | "scope">): StoredSpan | null {
@@ -161,16 +128,6 @@ function normalizeSpan(raw: unknown, source: TelemetrySource, receivedAt: string
 		attributes: attributeArray(raw.attributes),
 		receivedAt,
 	};
-}
-
-export function parseTimestamp(value: unknown): string | null {
-	if (typeof value === "string" && /^\d{1,20}$/.test(value)) {
-		return value;
-	}
-	if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) {
-		return String(value);
-	}
-	return null;
 }
 
 function attributeArray(value: unknown): OtlpAttribute[] {

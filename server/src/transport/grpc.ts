@@ -7,11 +7,12 @@ import {
 	type sendUnaryData,
 	status,
 } from "@grpc/grpc-js";
-import { isAuthorized } from "./auth.ts";
-import type { ServerConfig } from "./config.ts";
-import { InvalidPayloadError, normalizeTraceRequest, type OtlpTraceRequest, type TelemetrySource } from "./otlp.ts";
-import { decodeTraceRequest, decodeTraceResponse, encodeTraceRequest, encodeTraceResponse, type TraceExportResponse } from "./otlp-protobuf.ts";
-import type { TraceStore } from "./store.ts";
+import { isAuthorized } from "../auth.ts";
+import type { ServerConfig } from "../config.ts";
+import { InvalidPayloadError, type TelemetrySource } from "../domain.ts";
+import { normalizeTraceRequest, type OtlpTraceRequest } from "../ingest/otlp.ts";
+import { decodeTraceRequest, decodeTraceResponse, encodeTraceRequest, encodeTraceResponse, type TraceExportResponse } from "../ingest/otlp-protobuf.ts";
+import type { TraceStore } from "../storage/store.ts";
 
 export const TRACE_SERVICE = "opentelemetry.proto.collector.trace.v1.TraceService";
 export const TRACE_EXPORT_METHOD = `/${TRACE_SERVICE}/Export`;
@@ -79,7 +80,7 @@ function exportHandler(config: ServerConfig, store: TraceStore, source: Telemetr
 
 		try {
 			const result = normalizeTraceRequest(payload, source, new Date().toISOString());
-			store.add(result.spans);
+			store.add(result.records);
 			store.recordRequest(true);
 			store.recordRejectedSpans(result.rejected);
 			callback(

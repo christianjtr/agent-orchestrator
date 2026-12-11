@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { buildServer } from "../src/app.ts";
 import type { ServerConfig } from "../src/config.ts";
-import { buildTracePayload, sendMock } from "../src/mock.ts";
+import { buildTracePayload, sendMock } from "../src/dev/mock.ts";
 
 const config: ServerConfig = {
 	ingestToken: "mock-token",

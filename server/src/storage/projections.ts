@@ -1,4 +1,4 @@
-import type { OtlpAttribute, OtlpAttributeValue, StoredSpan } from "./otlp.ts";
+import type { OtlpAttribute, OtlpAttributeValue, StoredSpan } from "../domain.ts";
 import type { NewRunRow, NewToolCallRow } from "./schema.ts";
 
 /**
