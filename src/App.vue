@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { fetchIntegrationProfiles, fetchTraces } from "./api";
+import { fetchIntegrationProfiles, fetchRunMetrics, fetchTraces } from "./api";
 import { buildSpanTree, flattenSpanTree, formatAttributeValue, formatDuration, formatTimestamp, isErrorStatus } from "./tree";
-import type { IntegrationProfile, SignalCapability, StoredSpan, TracesResponse } from "./types";
+import type { IntegrationProfile, MetricsSummary, SignalCapability, StoredSpan, TracesResponse } from "./types";
 
 const SIGNALS = ["traces", "metrics", "logs"] as const;
 const CAPABILITY_CLASS: Record<SignalCapability, string> = {
@@ -12,10 +12,11 @@ const CAPABILITY_CLASS: Record<SignalCapability, string> = {
 	unsupported: "bg-rose-100 text-rose-700",
 };
 
-const activeView = ref<"traces" | "integrations">("traces");
+const activeView = ref<"traces" | "metrics" | "integrations">("traces");
 const traces = ref<TracesResponse["traces"]>([]);
 const counters = ref<TracesResponse["counters"] | null>(null);
 const profiles = ref<IntegrationProfile[]>([]);
+const metrics = ref<MetricsSummary | null>(null);
 const selectedTraceId = ref<string | null>(null);
 const selectedSpanId = ref<string | null>(null);
 const error = ref<string | null>(null);
@@ -26,14 +27,23 @@ const selectedTrace = computed(() => traces.value.find((trace) => trace.traceId 
 const spanTree = computed(() => (selectedTrace.value ? flattenSpanTree(buildSpanTree(selectedTrace.value.spans)) : []));
 const selectedSpan = computed<StoredSpan | null>(() => spanTree.value.find((node) => node.span.spanId === selectedSpanId.value)?.span ?? null);
 
+function formatNumber(value: number): string {
+	return value.toLocaleString();
+}
+
+function formatErrorRate(runs: number, errors: number): string {
+	return runs > 0 ? `${((errors / runs) * 100).toFixed(1)}%` : "—";
+}
+
 async function refresh(): Promise<void> {
 	loading.value = true;
 	error.value = null;
 	try {
-		const [traceResponse, profileResponse] = await Promise.all([fetchTraces(), fetchIntegrationProfiles()]);
+		const [traceResponse, profileResponse, metricsResponse] = await Promise.all([fetchTraces(), fetchIntegrationProfiles(), fetchRunMetrics()]);
 		traces.value = traceResponse.traces;
 		counters.value = traceResponse.counters;
 		profiles.value = profileResponse.profiles;
+		metrics.value = metricsResponse;
 		updatedAt.value = new Date().toLocaleTimeString();
 		if (!traces.value.some((trace) => trace.traceId === selectedTraceId.value)) {
 			selectedTraceId.value = traces.value[0]?.traceId ?? null;
@@ -64,7 +74,7 @@ onMounted(refresh);
 			<div class="flex items-center gap-6">
 				<div>
 					<h1 class="text-lg font-semibold">Agent Orchestrator</h1>
-					<p class="text-sm text-slate-500">OTLP traces and integration profiles</p>
+					<p class="text-sm text-slate-500">OTLP traces, run metrics, and integration profiles</p>
 				</div>
 				<nav class="flex gap-1 rounded bg-slate-100 p-1 text-sm" aria-label="Views">
 					<button
@@ -75,6 +85,15 @@ onMounted(refresh);
 						@click="activeView = 'traces'"
 					>
 						Traces
+					</button>
+					<button
+						type="button"
+						class="rounded px-3 py-1.5 font-medium"
+						:class="activeView === 'metrics' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'"
+						:aria-pressed="activeView === 'metrics'"
+						@click="activeView = 'metrics'"
+					>
+						Metrics
 					</button>
 					<button
 						type="button"
@@ -163,7 +182,120 @@ onMounted(refresh);
 			</section>
 		</main>
 
-		<main v-else class="flex-1 overflow-y-auto p-6">
+		<main v-else-if="activeView === 'metrics'" class="flex-1 overflow-y-auto p-6">
+			<p v-if="error" class="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ error }}</p>
+			<p v-if="!metrics && !error" class="text-sm text-slate-500">Loading metrics…</p>
+			<template v-else-if="metrics">
+				<p v-if="metrics.totals.runs === 0" class="rounded border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">
+					No runs yet. Send the deterministic mock with <code class="font-mono">pnpm server:mock</code>.
+				</p>
+
+				<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+					<article class="rounded border border-slate-200 bg-white p-4">
+						<h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Runs</h2>
+						<p class="mt-1 text-2xl font-semibold">{{ formatNumber(metrics.totals.runs) }}</p>
+					</article>
+					<article class="rounded border border-slate-200 bg-white p-4">
+						<h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Errors</h2>
+						<p class="mt-1 text-2xl font-semibold">{{ formatNumber(metrics.totals.errors) }}</p>
+						<p class="text-xs text-slate-500">{{ formatErrorRate(metrics.totals.runs, metrics.totals.errors) }} of runs</p>
+					</article>
+					<article class="rounded border border-slate-200 bg-white p-4">
+						<h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Input tokens</h2>
+						<p class="mt-1 text-2xl font-semibold">{{ formatNumber(metrics.totals.inputTokens) }}</p>
+					</article>
+					<article class="rounded border border-slate-200 bg-white p-4">
+						<h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Output tokens</h2>
+						<p class="mt-1 text-2xl font-semibold">{{ formatNumber(metrics.totals.outputTokens) }}</p>
+					</article>
+				</div>
+
+				<div class="mt-6 grid gap-4 xl:grid-cols-2">
+					<section class="rounded border border-slate-200 bg-white p-4">
+						<h2 class="text-sm font-semibold">Agents</h2>
+						<p v-if="metrics.agents.length === 0" class="mt-2 text-sm text-slate-500">No agent names reported.</p>
+						<div v-else class="mt-2 overflow-x-auto">
+							<table class="w-full text-left text-sm">
+								<thead class="text-xs uppercase tracking-wide text-slate-500">
+									<tr>
+										<th class="py-1 pr-4 font-medium">Agent</th>
+										<th class="py-1 pr-4 text-right font-medium">Runs</th>
+										<th class="py-1 pr-4 text-right font-medium">Errors</th>
+										<th class="py-1 pr-4 text-right font-medium">Input</th>
+										<th class="py-1 text-right font-medium">Output</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr v-for="agent in metrics.agents" :key="agent.key ?? 'unknown-agent'" class="border-t border-slate-100">
+										<td class="py-1 pr-4">{{ agent.key ?? "(unknown)" }}</td>
+										<td class="py-1 pr-4 text-right">{{ formatNumber(agent.runs) }}</td>
+										<td class="py-1 pr-4 text-right">{{ formatNumber(agent.errors) }}</td>
+										<td class="py-1 pr-4 text-right">{{ formatNumber(agent.inputTokens) }}</td>
+										<td class="py-1 text-right">{{ formatNumber(agent.outputTokens) }}</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section class="rounded border border-slate-200 bg-white p-4">
+						<h2 class="text-sm font-semibold">Models</h2>
+						<p v-if="metrics.models.length === 0" class="mt-2 text-sm text-slate-500">No models reported.</p>
+						<div v-else class="mt-2 overflow-x-auto">
+							<table class="w-full text-left text-sm">
+								<thead class="text-xs uppercase tracking-wide text-slate-500">
+									<tr>
+										<th class="py-1 pr-4 font-medium">Model</th>
+										<th class="py-1 pr-4 text-right font-medium">Runs</th>
+										<th class="py-1 pr-4 text-right font-medium">Errors</th>
+										<th class="py-1 pr-4 text-right font-medium">Input</th>
+										<th class="py-1 text-right font-medium">Output</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr v-for="model in metrics.models" :key="model.key ?? 'unknown-model'" class="border-t border-slate-100">
+										<td class="py-1 pr-4">{{ model.key ?? "(unknown)" }}</td>
+										<td class="py-1 pr-4 text-right">{{ formatNumber(model.runs) }}</td>
+										<td class="py-1 pr-4 text-right">{{ formatNumber(model.errors) }}</td>
+										<td class="py-1 pr-4 text-right">{{ formatNumber(model.inputTokens) }}</td>
+										<td class="py-1 text-right">{{ formatNumber(model.outputTokens) }}</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+				</div>
+
+				<section class="mt-4 rounded border border-slate-200 bg-white p-4">
+					<h2 class="text-sm font-semibold">Tools</h2>
+					<p v-if="metrics.tools.length === 0" class="mt-2 text-sm text-slate-500">No tool calls reported.</p>
+					<div v-else class="mt-2 overflow-x-auto">
+						<table class="w-full text-left text-sm">
+							<thead class="text-xs uppercase tracking-wide text-slate-500">
+								<tr>
+									<th class="py-1 pr-4 font-medium">Tool</th>
+									<th class="py-1 pr-4 text-right font-medium">Calls</th>
+									<th class="py-1 text-right font-medium">Errors</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr v-for="tool in metrics.tools" :key="tool.key ?? 'unknown-tool'" class="border-t border-slate-100">
+									<td class="py-1 pr-4">{{ tool.key ?? "(unknown)" }}</td>
+									<td class="py-1 pr-4 text-right">{{ formatNumber(tool.calls) }}</td>
+									<td class="py-1 text-right">{{ formatNumber(tool.errors) }}</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</section>
+
+				<p class="mt-4 text-xs text-slate-500">
+					Token totals cover runs that reported usage. Cost is not calculated because no pricing metadata is stored.
+				</p>
+			</template>
+		</main>
+
+		<main v-else-if="activeView === 'integrations'" class="flex-1 overflow-y-auto p-6">
 			<p v-if="error" class="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ error }}</p>
 			<p v-if="profiles.length === 0 && !error" class="text-sm text-slate-500">
 				No integration profiles configured. Add them to <code class="font-mono">config/integration-profiles.json</code>.

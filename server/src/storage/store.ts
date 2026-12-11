@@ -21,6 +21,30 @@ export interface StoreCounters {
 	lastSeenAt: string | null;
 }
 
+export interface RunMetrics {
+	runs: number;
+	errors: number;
+	inputTokens: number;
+	outputTokens: number;
+}
+
+export interface RunGroupMetrics extends RunMetrics {
+	key: string | null;
+}
+
+export interface ToolGroupMetrics {
+	key: string | null;
+	calls: number;
+	errors: number;
+}
+
+export interface MetricsSummary {
+	totals: RunMetrics;
+	agents: RunGroupMetrics[];
+	models: RunGroupMetrics[];
+	tools: ToolGroupMetrics[];
+}
+
 export interface TraceStoreOptions {
 	dbPath: string;
 	maxSpans: number;
@@ -169,6 +193,35 @@ export class TraceStore {
 			.slice(0, limit);
 	}
 
+	/** Run and tool-call aggregates over retained rows. Errors are OTLP status code 2. */
+	metrics(): MetricsSummary {
+		const db = this.#store.db;
+		const runAggregates = {
+			runs: count(),
+			errors: sql<number>`coalesce(sum(case when ${runsTable.statusCode} = '2' then 1 else 0 end), 0)`,
+			inputTokens: sql<number>`coalesce(sum(${runsTable.inputTokens}), 0)`,
+			outputTokens: sql<number>`coalesce(sum(${runsTable.outputTokens}), 0)`,
+		};
+		const toolAggregates = {
+			calls: count(),
+			errors: sql<number>`coalesce(sum(case when ${toolCallsTable.statusCode} = '2' then 1 else 0 end), 0)`,
+		};
+
+		const totals = db.select(runAggregates).from(runsTable).get();
+		const agents = db.select({ key: runsTable.agentName, ...runAggregates }).from(runsTable).groupBy(runsTable.agentName).all();
+		const models = db.select({ key: runsTable.model, ...runAggregates }).from(runsTable).groupBy(runsTable.model).all();
+		const tools = db.select({ key: toolCallsTable.toolName, ...toolAggregates }).from(toolCallsTable).groupBy(toolCallsTable.toolName).all();
+
+		return {
+			totals: toRunMetrics(totals),
+			agents: agents.map((row) => ({ key: row.key, ...toRunMetrics(row) })).sort(compareRunGroups),
+			models: models.map((row) => ({ key: row.key, ...toRunMetrics(row) })).sort(compareRunGroups),
+			tools: tools
+				.map((row) => ({ key: row.key, calls: row.calls, errors: row.errors ?? 0 }))
+				.sort((a, b) => b.calls - a.calls || compareKeys(a.key, b.key)),
+		};
+	}
+
 	get spans(): readonly NormalizedSpan[] {
 		return this.#store.db.select().from(spansTable).orderBy(asc(spansTable.id)).all().map(fromSpanRow);
 	}
@@ -192,6 +245,32 @@ export class TraceStore {
 	close(): void {
 		this.#store.close();
 	}
+}
+
+function toRunMetrics(row: { runs: number; errors: number | null; inputTokens: number | null; outputTokens: number | null } | undefined): RunMetrics {
+	return {
+		runs: row?.runs ?? 0,
+		errors: row?.errors ?? 0,
+		inputTokens: row?.inputTokens ?? 0,
+		outputTokens: row?.outputTokens ?? 0,
+	};
+}
+
+function compareRunGroups(a: RunGroupMetrics, b: RunGroupMetrics): number {
+	return b.runs - a.runs || compareKeys(a.key, b.key);
+}
+
+function compareKeys(a: string | null, b: string | null): number {
+	if (a === b) {
+		return 0;
+	}
+	if (a === null) {
+		return 1;
+	}
+	if (b === null) {
+		return -1;
+	}
+	return a.localeCompare(b);
 }
 
 function toPushRunRow(run: NormalizedRun): NewRunRow {
