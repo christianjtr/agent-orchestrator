@@ -33,7 +33,7 @@ Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace inge
 
 **Goal:** keep a short, user-configured history of traces and runs, and let users connect runtimes through profiles and a documented contract without changing Agent Orchestrator.
 
-**Status: in progress. Durable SQLite storage, ingestion-time projections, the normalized run-push contract, retention, mock seeding, a validated versioned integration-profile catalog, and a read-only console view of profiles are implemented (ADR 0003, ADR 0006 Accepted); integration ownership is recorded in Decision 0002. Provider-specific profiles, profile assignment, and management UI remain pending.**
+**Status: in progress. Durable SQLite storage, ingestion-time projections, the normalized run-push contract, retention, mock seeding, a validated versioned integration-profile catalog with generic and provider profiles, and a read-only console view of profiles are implemented (ADR 0003, ADR 0006 Accepted); integration ownership is recorded in Decision 0002. Profile assignment, management UI, language splits, and deeper provider verification remain pending.**
 
 - [x] Replace in-memory storage with SQLite through Drizzle (`better-sqlite3`), with versioned migrations (ADR 0003).
 - [x] Derive `runs` and `tool_calls` at ingestion from standard `gen_ai.*` conventions, without inventing missing fields.
@@ -45,8 +45,9 @@ Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace inge
 - [ ] Add a metrics query API and dashboards over runs: agents, models, tools, cost, and errors.
 - [ ] Add Integrations/Data Sources management and scoped credential lifecycle.
 - [ ] Add Generic OTLP setup and a connectivity/valid-telemetry wizard.
-- [ ] Add provider- and language-specific profiles (Claude Agent SDK, OpenAI Agents SDK, LangGraph) using the catalog format, after verifying each capability.
-- [ ] Mark beta, unsupported, and unverified signal capabilities explicitly.
+- [x] Add provider profiles for Claude Agent SDK, OpenAI Agents SDK, and LangGraph using the catalog format, with explicitly conservative capabilities.
+- [x] Mark beta, unsupported, and unverified signal capabilities explicitly.
+- [ ] Split provider profiles by language and complete end-to-end verification with each runtime.
 - [ ] Add observed-attribute discovery and mapping preview.
 
 ## Phase 3 — Agent identity and execution interpretation
@@ -73,7 +74,7 @@ Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace inge
 ## Not yet decided
 
 - PostgreSQL and durable queueing for hosted or multi-workspace scale; SQLite is the prototype choice (ADR 0003).
-- Metrics aggregate definitions (error rate, p95, cost estimation); the integration-profile catalog format is decided in ADR 0006, while provider-specific profile content remains open.
+- Metrics aggregate definitions (error rate, p95, cost estimation); the integration-profile catalog format is decided in ADR 0006, while untested provider runtimes and language-specific profile content remain open.
 - Multi-workspace/project provisioning and isolation beyond the Phase 1 single-workspace posture.
 - Live-update transport from backend to the console.
 - Reprocessing behavior after a mapping changes.

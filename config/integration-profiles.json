@@ -54,6 +54,84 @@
 				"Only traces are ingested; metrics and logs are ignored.",
 				"Prompts, responses, tool inputs, and tool outputs are not stored."
 			]
+		},
+		{
+			"id": "claude-agent-sdk",
+			"version": "1.0.0",
+			"name": "Claude Agent SDK",
+			"description": "Anthropic's Agent SDK for Python and TypeScript. The underlying Claude Code CLI exports OpenTelemetry directly.",
+			"docsUrl": "https://code.claude.com/docs/en/agent-sdk/observability",
+			"signals": {
+				"traces": "beta",
+				"metrics": "unsupported",
+				"logs": "unsupported"
+			},
+			"setupSteps": [
+				"Set CLAUDE_CODE_ENABLE_TELEMETRY=1 and CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1 in the SDK process environment; traces are beta.",
+				"Set OTEL_TRACES_EXPORTER=otlp and OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf.",
+				"Set OTEL_EXPORTER_OTLP_ENDPOINT to the Agent Orchestrator OTLP/HTTP base URL (default http://127.0.0.1:4318).",
+				"Set OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer $AO_INGEST_TOKEN so exports authenticate.",
+				"Run the SDK normally; the Claude Code CLI exports spans for interactions, model requests, and tool calls."
+			],
+			"mappingSuggestions": [],
+			"limitations": [
+				"Traces are documented as beta and require CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1.",
+				"Spans use claude_code.* names and attributes such as session.id rather than gen_ai.*; Agent Orchestrator stores the traces but does not derive runs or tool calls from them.",
+				"Metrics and log events are exported by the SDK but are not ingested by Agent Orchestrator.",
+				"Prompts, responses, and tool I/O are not projected into dedicated fields, but span attributes are stored as received. Avoid exporting sensitive content.",
+				"Verified against the Agent SDK documentation; not tested end to end."
+			]
+		},
+		{
+			"id": "openai-agents-sdk",
+			"version": "1.0.0",
+			"name": "OpenAI Agents SDK",
+			"description": "The Python Agents SDK has built-in tracing and supports custom trace processors; exporting to OTLP requires an application-owned exporter.",
+			"docsUrl": "https://openai.github.io/openai-agents-python/tracing/",
+			"signals": {
+				"traces": "unverified",
+				"metrics": "unsupported",
+				"logs": "unsupported"
+			},
+			"setupSteps": [
+				"Keep tracing enabled (it is on by default); the default processor exports to OpenAI's backend.",
+				"Register a custom TracingProcessor with set_trace_processors() to replace the default exporter, or add_trace_processor() to keep both.",
+				"Implement a TracingExporter that sends spans to the Agent Orchestrator OTLP/HTTP endpoint with Authorization: Bearer $AO_INGEST_TOKEN.",
+				"Call flush_traces() after a run in long-lived workers so buffered spans are exported."
+			],
+			"mappingSuggestions": [],
+			"limitations": [
+				"No built-in OTLP exporter is documented; the exporter is application-owned and was not verified end to end.",
+				"Agent SDK spans do not use gen_ai.* attributes; Agent Orchestrator stores the traces but does not derive runs or tool calls from them.",
+				"Only the Python SDK documentation was verified; the TypeScript SDK was not.",
+				"Tracing is unavailable for organizations under OpenAI's Zero Data Retention policy.",
+				"Prompts, responses, and tool I/O are not projected into dedicated fields, but span attributes are stored as received. Avoid exporting sensitive content."
+			]
+		},
+		{
+			"id": "langgraph",
+			"version": "1.0.0",
+			"name": "LangGraph",
+			"description": "LangGraph's documented observability path is LangSmith; sending traces to Agent Orchestrator requires an application-owned OpenTelemetry exporter.",
+			"docsUrl": "https://docs.langchain.com/oss/python/langgraph/observability",
+			"signals": {
+				"traces": "unverified",
+				"metrics": "unsupported",
+				"logs": "unsupported"
+			},
+			"setupSteps": [
+				"Enable LangSmith tracing with LANGSMITH_TRACING=true and LANGSMITH_API_KEY if you want LangGraph's documented observability.",
+				"To send traces to Agent Orchestrator instead, add an OpenTelemetry exporter or instrumentation layer in your application.",
+				"Point the exporter at the Agent Orchestrator OTLP/HTTP endpoint and send Authorization: Bearer $AO_INGEST_TOKEN.",
+				"If your instrumentation emits gen_ai.* attributes, runs and tool calls can be projected."
+			],
+			"mappingSuggestions": [],
+			"limitations": [
+				"LangGraph's documentation describes LangSmith tracing, not OTLP export to a custom backend.",
+				"An application-owned exporter is required and was not verified end to end.",
+				"Only the Python LangGraph documentation was verified; the JavaScript version was not.",
+				"Prompts, responses, and tool I/O are not projected into dedicated fields, but span attributes are stored as received. Avoid exporting sensitive content."
+			]
 		}
 	]
 }

@@ -54,6 +54,15 @@ describe("integration profile catalog", () => {
 		});
 	});
 
+	it("declares conservative capabilities for provider profiles", () => {
+		const profiles = loadIntegrationProfiles();
+		const tracesFor = (id: string) => profiles.find((entry) => entry.id === id)?.signals.traces;
+
+		expect(tracesFor("claude-agent-sdk")).toBe("beta");
+		expect(tracesFor("openai-agents-sdk")).toBe("unverified");
+		expect(tracesFor("langgraph")).toBe("unverified");
+	});
+
 	it("loads a profile file from disk", () => {
 		const directory = mkdtempSync(join(tmpdir(), "ao-profiles-"));
 		const path = join(directory, "profiles.json");
