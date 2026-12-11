@@ -52,6 +52,8 @@ The system should distinguish receipt at the edge from successful normalization 
 
 Phase 1 stored traces in memory and bound every record to a server-side `workspace_id`/`project_id`. Phase 2 replaces this with SQLite through Drizzle (ADR 0003): a durable file selected by `AO_DB_PATH`, versioned migrations in `server/drizzle/`, and ingestion-time projections into `runs` and `tool_calls` from standard `gen_ai.*` conventions. Sources that cannot emit OTLP push normalized runs through `POST /v1/runs` ([contract](run-push-contract.md)); repeat pushes update by `runId`. Retention is user-configured (`AO_RETENTION_DAYS`, default 7) and enforced server-side at startup and hourly. Raw prompt, response, and tool content stay out by default.
 
+Integration profiles are user-editable, versioned JSON data (`config/integration-profiles.json`, ADR 0006) served read-only at `GET /v1/integrations/profiles`. Each profile declares signal capabilities, setup guidance, mapping suggestions, and limitations. Profiles are not executable connectors and do not change ingestion behavior.
+
 ### Frontend
 
 The Vue console provides trace exploration in Phase 1: a trace list plus a span tree with status, timing, and attributes. Phase 2 adds metrics views over runs (planned). Integrations/Data Sources, agent overview, activity, execution interpretation, and agent presentation settings come later. Use a span tree when parent-child telemetry exists; only render a workflow graph when enough explicit topology is present. GSAP animations must be driven by real events/state and must not imply missing relationships.

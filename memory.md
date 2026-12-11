@@ -8,13 +8,13 @@ Integration support should primarily be self-service instrumentation/configurati
 
 ## Current milestone
 
-**Phase 1 complete; Phase 2 in progress.** The legacy demo is frozen at tag `v0.1.0-demo`. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, SQLite durable storage, single-workspace tenancy-ready posture) are accepted in ADR 0001, ADR 0002, and ADR 0003. Phase 1 includes a receiver accepting OTLP/HTTP JSON and protobuf and OTLP/gRPC protobuf, query API, health endpoint, deterministic mock, and a minimal Vue trace console that replaces the legacy `src/`. Phase 2 implements SQLite storage through Drizzle (`better-sqlite3`), versioned migrations, ingestion-time `runs`/`tool_calls` projections from `gen_ai.*`, the normalized run-push contract, user-configured retention, and mock seeding (ADR 0003, Accepted). User-owned integration profiles (Decision 0002, Accepted) remain planned.
+**Phase 1 complete; Phase 2 in progress.** The legacy demo is frozen at tag `v0.1.0-demo`. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, SQLite durable storage, single-workspace tenancy-ready posture) are accepted in ADR 0001, ADR 0002, and ADR 0003. Phase 1 includes a receiver accepting OTLP/HTTP JSON and protobuf and OTLP/gRPC protobuf, query API, health endpoint, deterministic mock, and a minimal Vue trace console that replaces the legacy `src/`. Phase 2 implements SQLite storage through Drizzle (`better-sqlite3`), versioned migrations, ingestion-time `runs`/`tool_calls` projections from `gen_ai.*`, the normalized run-push contract, user-configured retention, mock seeding, and a validated versioned integration-profile catalog (ADR 0003, ADR 0006). User-owned integration profiles are started as data; provider-specific profiles and management UI remain planned.
 
 ## Architecture
 
 External runtime or mock → OTLP/HTTP or OTLP/gRPC receiver (Node.js + TypeScript app in Phase 1; OpenTelemetry Collector as the later edge) → validation, tenant binding, mapping and normalization → source-preserving storage and projections → query API / live updates → Vue console.
 
-Phase 1 established in-memory storage bound to a server-side `workspace_id`/`project_id`. Phase 2 uses SQLite through Drizzle (`better-sqlite3`): migrations in `server/drizzle/`, store in `server/src/storage/` (`db`, `schema`, `store`, `projections`), and `gen_ai.*` projections for runs (`invoke_agent`) and tool calls (`execute_tool`). `POST /v1/runs` accepts normalized runs from sources that cannot emit OTLP; `server/src/ingest/run-push.ts` validates them and storage upserts by `(workspace, project, data source, run_id)` where `source = 'push'` (see `docs/architecture/run-push-contract.md`). Retention uses `AO_RETENTION_DAYS` (default 7) plus `AO_MAX_SPANS`. Backend modules follow ADR 0004: `domain.ts` (canonical records/errors), `ingest/` (normalizers/codecs), `transport/http|grpc` (adapters), `storage/` (SQLite/Drizzle), `dev/` (mock/seed). `GET /v1/traces` and `/health` are unchanged; counters reset on restart while rows persist. Collector, PostgreSQL/queueing, integration profiles, and live updates remain deferred. See `docs/architecture/overview.md` and ADRs 0001-0004.
+Phase 1 established in-memory storage bound to a server-side `workspace_id`/`project_id`. Phase 2 uses SQLite through Drizzle (`better-sqlite3`): migrations in `server/drizzle/`, store in `server/src/storage/` (`db`, `schema`, `store`, `projections`), and `gen_ai.*` projections for runs (`invoke_agent`) and tool calls (`execute_tool`). `POST /v1/runs` accepts normalized runs from sources that cannot emit OTLP; `server/src/ingest/run-push.ts` validates them and storage upserts by `(workspace, project, data source, run_id)` where `source = 'push'` (see `docs/architecture/run-push-contract.md`). Retention uses `AO_RETENTION_DAYS` (default 7) plus `AO_MAX_SPANS`. Backend modules follow ADR 0004: `domain.ts` (canonical records/errors), `ingest/` (normalizers/codecs), `transport/http|grpc` (adapters), `storage/` (SQLite/Drizzle), `dev/` (mock/seed). Integration profiles are versioned JSON data in `config/integration-profiles.json`, validated at startup and served read-only at `GET /v1/integrations/profiles` (ADR 0006); they are guidance, not connector code. `GET /v1/traces` and `/health` are unchanged; counters reset on restart while rows persist. Collector, PostgreSQL/queueing, provider-specific profiles, management UI, and live updates remain deferred. See `docs/architecture/overview.md` and ADRs 0001-0006.
 
 ## Legacy modules
 
@@ -140,15 +140,23 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - Added 5 tests (non-object run body, invalid optional run fields, nullish OTLP arrays, non-array OTLP arrays, raw attribute preservation). Full suite: 8 files / 40 tests.
 - `pnpm server:typecheck`, `pnpm lint:server`, `pnpm server:test`, `pnpm test --run`, `pnpm build`, `pnpm lint`, `pnpm lint:css`, and `pnpm install --frozen-lockfile`: passed.
 
+### Phase 2 integration profile catalog (2026-12-11)
+
+- Added `config/integration-profiles.json` with the `generic-otlp` profile: OTLP/HTTP and gRPC traces supported, metrics/logs unsupported, setup steps, `gen_ai.*` mapping suggestions, and limitations (ADR 0006).
+- Added `server/src/integrations/profiles.ts`: Zod-validated catalog loader, duplicate `id@version` rejection, and `AO_INTEGRATION_PROFILES_PATH` override.
+- Added read-only `GET /v1/integrations/profiles` with the same auth posture as the query API.
+- Added 6 tests (default catalog, file loading, invalid capability, duplicate versions, catalog endpoint, auth). Full suite: 8 files / 41 tests.
+- `pnpm server:typecheck`, `pnpm lint:server`, and `pnpm server:test`: passed.
+
 ## Known constraints and open questions
 
-- No deployment container is defined; containerization is deferred. The `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), the normalized run-push contract, bearer auth, SQLite storage through Drizzle, and a query API. Integration-profile work remains planned.
+- No deployment container is defined; containerization is deferred. The `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), the normalized run-push contract, bearer auth, SQLite storage through Drizzle, a query API, and a read-only versioned integration-profile catalog. Provider-specific profiles, profile assignment, and management UI remain planned.
 - Retention is user-configured (`AO_RETENTION_DAYS`, default 7) and enforced at startup and hourly; the product does not impose a fixed window (ADR 0003).
 - SQLite is single-writer and local; it is not shared across instances. PostgreSQL and queueing remain deferred until load justifies them.
 - Counters are in memory and reset on restart; spans persist.
 - gRPC and HTTP have no TLS configuration and bind `127.0.0.1` by default; production transport security is still open.
 - The console refreshes on demand; it has no polling, live-update transport, or workflow graph.
-- `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set; the server binds `127.0.0.1` by default and the console does not embed tokens.
+- `GET /v1/traces` and `GET /v1/integrations/profiles` are unauthenticated unless `AO_QUERY_TOKEN` is set; the server binds `127.0.0.1` by default and the console does not embed tokens.
 - Decide deployment/tenant scale, credential lookup/revocation, and when to introduce durable queueing or PostgreSQL; retention is user-configured (ADR 0003).
 - Verify instrumentation per runtime and language, especially direct Claude API and LangGraph JS.
 - Keep raw prompt and tool content off by default; implement redaction and the user-configured retention defaults before production ingestion.
