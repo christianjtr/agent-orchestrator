@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import type { OtlpAttribute, OtlpTraceRequest } from "./otlp.ts";
+import type { OtlpAttribute } from "../domain.ts";
+import type { OtlpTraceRequest } from "../ingest/otlp.ts";
 
 const BASE_TIME_UNIX_NANO = 1_700_000_000_000_000_000n;
 

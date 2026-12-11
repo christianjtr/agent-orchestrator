@@ -1,5 +1,4 @@
-import { InvalidPayloadError, parseTimestamp, type TelemetrySource } from "./otlp.ts";
-import type { NewRunRow } from "./schema.ts";
+import { type IngestionResult, InvalidPayloadError, type NormalizedRun, parseTimestamp, type TelemetrySource } from "../domain.ts";
 
 const MAX_ID_LENGTH = 256;
 const MAX_TEXT_LENGTH = 512;
@@ -9,7 +8,7 @@ const MAX_TEXT_LENGTH = 512;
  * Sources that cannot emit OTLP push runs directly. Unknown or malformed required fields are
  * rejected per run; optional fields are stored as null when absent or invalid.
  */
-export function normalizeRunPush(body: unknown, source: TelemetrySource, receivedAt: string): { runs: NewRunRow[]; rejected: number } {
+export function normalizeRunPush(body: unknown, source: TelemetrySource, receivedAt: string): IngestionResult<NormalizedRun> {
 	if (!isRecord(body)) {
 		throw new InvalidPayloadError("Request body must be a JSON object");
 	}
@@ -17,22 +16,22 @@ export function normalizeRunPush(body: unknown, source: TelemetrySource, receive
 		throw new InvalidPayloadError("runs must be an array");
 	}
 
-	const runs: NewRunRow[] = [];
+	const records: NormalizedRun[] = [];
 	let rejected = 0;
 
 	for (const raw of body.runs) {
 		const run = normalizeRun(raw, source, receivedAt);
 		if (run) {
-			runs.push(run);
+			records.push(run);
 		} else {
 			rejected += 1;
 		}
 	}
 
-	return { runs, rejected };
+	return { records, rejected };
 }
 
-function normalizeRun(raw: unknown, source: TelemetrySource, receivedAt: string): NewRunRow | null {
+function normalizeRun(raw: unknown, source: TelemetrySource, receivedAt: string): NormalizedRun | null {
 	if (!isRecord(raw)) {
 		return null;
 	}
@@ -47,12 +46,8 @@ function normalizeRun(raw: unknown, source: TelemetrySource, receivedAt: string)
 	return {
 		...source,
 		runId,
-		source: "push",
 		traceId: boundedString(raw.traceId, MAX_ID_LENGTH),
-		spanId: null,
-		parentSpanId: null,
 		agentName: boundedString(raw.agentName, MAX_TEXT_LENGTH),
-		operationName: null,
 		model: boundedString(raw.model, MAX_TEXT_LENGTH),
 		inputTokens: tokenCount(raw.inputTokens),
 		outputTokens: tokenCount(raw.outputTokens),

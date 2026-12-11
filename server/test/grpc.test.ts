@@ -11,9 +11,9 @@ import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.ts";
 import type { ServerConfig } from "../src/config.ts";
-import { clientMethod, startGrpcServer, TRACE_SERVICE } from "../src/grpc.ts";
-import type { OtlpSpan, OtlpTraceRequest } from "../src/otlp.ts";
-import type { TraceExportResponse } from "../src/otlp-protobuf.ts";
+import { clientMethod, startGrpcServer, TRACE_SERVICE } from "../src/transport/grpc.ts";
+import type { OtlpSpan, OtlpTraceRequest } from "../src/ingest/otlp.ts";
+import type { TraceExportResponse } from "../src/ingest/otlp-protobuf.ts";
 
 const config: ServerConfig = {
 	ingestToken: "test-token",

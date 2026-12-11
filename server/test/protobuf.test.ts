@@ -2,8 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.ts";
 import type { ServerConfig } from "../src/config.ts";
-import type { OtlpSpan, OtlpTraceRequest } from "../src/otlp.ts";
-import { encodeTraceRequest } from "../src/otlp-protobuf.ts";
+import type { OtlpSpan, OtlpTraceRequest } from "../src/ingest/otlp.ts";
+import { encodeTraceRequest } from "../src/ingest/otlp-protobuf.ts";
 
 const config: ServerConfig = {
 	ingestToken: "test-token",

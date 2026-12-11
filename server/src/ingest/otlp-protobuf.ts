@@ -1,5 +1,6 @@
 import * as protobuf from "protobufjs";
-import type { OtlpAttribute, OtlpAttributeValue, OtlpResourceSpans, OtlpSpan, OtlpTraceRequest } from "./otlp.ts";
+import type { OtlpAttribute, OtlpAttributeValue } from "../domain.ts";
+import type { OtlpResourceSpans, OtlpSpan, OtlpTraceRequest } from "./otlp.ts";
 
 // Minimal OTLP trace schema subset. Field numbers are the protocol contract; package names are local.
 const SCHEMA = `

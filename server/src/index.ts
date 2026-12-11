@@ -1,6 +1,6 @@
 import { buildServer } from "./app.ts";
 import { loadConfig } from "./config.ts";
-import { startGrpcServer } from "./grpc.ts";
+import { startGrpcServer } from "./transport/grpc.ts";
 
 const config = loadConfig();
 const app = buildServer(config);

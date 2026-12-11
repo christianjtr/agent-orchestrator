@@ -25,6 +25,20 @@ pnpm server:seed
 
 After changing `server/src/schema.ts`, generate a migration with `pnpm db:generate` and commit the generated SQL.
 
+## Structure
+
+```text
+src/
+  domain.ts              # Canonical records + shared errors (no HTTP/gRPC/Drizzle)
+  ingest/                # Payload normalizers/codecs -> IngestionResult<T>
+  transport/http/        # Fastify route adapters (auth, parsing, status codes)
+  transport/grpc.ts      # OTLP/gRPC adapter
+  storage/               # SQLite/Drizzle schema, db, store, projections
+  dev/                   # Deterministic mock and DB seed
+```
+
+Conventions (ADR 0004): source/tenant is bound server-side; normalizers return `{ records, rejected }`; dependencies go `transport -> ingest/storage -> domain`; only `storage/` imports Drizzle.
+
 ## Endpoints
 
 - `POST /v1/traces` — OTLP/HTTP traces (`Authorization: Bearer <AO_INGEST_TOKEN>`). Accepts `application/json` and `application/x-protobuf`.

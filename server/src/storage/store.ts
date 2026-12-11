@@ -1,6 +1,6 @@
 import { asc, count, lt, sql } from "drizzle-orm";
+import type { NormalizedRun, StoredSpan } from "../domain.ts";
 import { type DatabaseHandle, openDatabase } from "./db.ts";
-import type { StoredSpan } from "./otlp.ts";
 import { projectTelemetry } from "./projections.ts";
 import { type NewRunRow, type RunRow, runs as runsTable, type SpanRow, spans as spansTable, type ToolCallRow, toolCalls as toolCallsTable } from "./schema.ts";
 
@@ -91,10 +91,11 @@ export class TraceStore {
 	 * Inserts pushed runs, or updates them when the same source re-sends the same `runId`.
 	 * Only rows from the run-push contract (`source = 'push'`) conflict; OTLP-derived runs are untouched.
 	 */
-	upsertRuns(rows: NewRunRow[]): void {
-		if (rows.length === 0) {
+	upsertRuns(records: NormalizedRun[]): void {
+		if (records.length === 0) {
 			return;
 		}
+		const rows = records.map(toPushRunRow);
 		this.#store.db.transaction((tx) => {
 			tx.insert(runsTable)
 				.values(rows)
@@ -118,7 +119,7 @@ export class TraceStore {
 			trimToCap(tx, runsTable, this.#maxSpans);
 		});
 
-		this.#counters.acceptedRuns += rows.length;
+		this.#counters.acceptedRuns += records.length;
 		this.#counters.lastSeenAt = new Date().toISOString();
 	}
 
@@ -191,6 +192,16 @@ export class TraceStore {
 	close(): void {
 		this.#store.close();
 	}
+}
+
+function toPushRunRow(run: NormalizedRun): NewRunRow {
+	return {
+		...run,
+		source: "push",
+		spanId: null,
+		parentSpanId: null,
+		operationName: null,
+	};
 }
 
 function toSpanRow(span: StoredSpan) {

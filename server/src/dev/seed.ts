@@ -1,7 +1,7 @@
-import { loadStorageConfig } from "./config.ts";
+import { loadStorageConfig } from "../config.ts";
+import { normalizeTraceRequest } from "../ingest/otlp.ts";
+import { TraceStore } from "../storage/store.ts";
 import { buildTracePayload } from "./mock.ts";
-import { normalizeTraceRequest } from "./otlp.ts";
-import { TraceStore } from "./store.ts";
 
 const store = new TraceStore(loadStorageConfig());
 const result = normalizeTraceRequest(
@@ -14,8 +14,8 @@ const result = normalizeTraceRequest(
 	new Date().toISOString(),
 );
 
-store.add(result.spans);
+store.add(result.records);
 store.recordRequest(true);
 store.recordRejectedSpans(result.rejected);
-console.log(JSON.stringify({ spans: result.spans.length, rejected: result.rejected, runs: store.runs.length, toolCalls: store.toolCalls.length, storedSpans: store.storedSpans }));
+console.log(JSON.stringify({ spans: result.records.length, rejected: result.rejected, runs: store.runs.length, toolCalls: store.toolCalls.length, storedSpans: store.storedSpans }));
 store.close();
