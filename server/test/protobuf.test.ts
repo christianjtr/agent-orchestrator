@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { StatusCodes } from "http-status-codes";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.ts";
 import type { ServerConfig } from "../src/config.ts";
@@ -67,7 +68,7 @@ describe("OTLP/HTTP protobuf ingestion", () => {
 		const app = makeServer();
 		const response = await sendProtobuf(app, encodeTraceRequest(payloadWithSpans([validSpan])));
 
-		expect(response.statusCode).toBe(200);
+		expect(response.statusCode).toBe(StatusCodes.OK);
 		expect(response.json()).toEqual({});
 		expect(app.traceStore.storedSpans).toBe(1);
 		expect(app.traceStore.spans[0]).toMatchObject({
@@ -87,7 +88,7 @@ describe("OTLP/HTTP protobuf ingestion", () => {
 		const app = makeServer();
 		const response = await sendProtobuf(app, encodeTraceRequest(payloadWithSpans([validSpan, { ...validSpan, spanId: "abcd" }])));
 
-		expect(response.statusCode).toBe(200);
+		expect(response.statusCode).toBe(StatusCodes.OK);
 		expect(response.json()).toMatchObject({ partialSuccess: { rejectedSpans: 1 } });
 		expect(app.traceStore.storedSpans).toBe(1);
 		expect(app.traceStore.counters.rejectedSpans).toBe(1);
@@ -97,7 +98,7 @@ describe("OTLP/HTTP protobuf ingestion", () => {
 		const app = makeServer();
 		const response = await sendProtobuf(app, Uint8Array.from([0xff, 0xff, 0xff]));
 
-		expect(response.statusCode).toBe(400);
+		expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST);
 		expect(response.json()).toMatchObject({ error: "invalid_payload" });
 		expect(app.traceStore.storedSpans).toBe(0);
 		expect(app.traceStore.counters.rejectedRequests).toBe(1);
@@ -107,7 +108,7 @@ describe("OTLP/HTTP protobuf ingestion", () => {
 		const app = makeServer();
 		const response = await sendProtobuf(app, encodeTraceRequest(payloadWithSpans([validSpan])), "wrong-token");
 
-		expect(response.statusCode).toBe(401);
+		expect(response.statusCode).toBe(StatusCodes.UNAUTHORIZED);
 		expect(app.traceStore.storedSpans).toBe(0);
 	});
 });

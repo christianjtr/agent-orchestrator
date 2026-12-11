@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
+import { StatusCodes } from "http-status-codes";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.ts";
 import type { ServerConfig } from "../src/config.ts";
@@ -36,7 +37,7 @@ async function ingest(app: FastifyInstance, seed: string): Promise<void> {
 		headers: { authorization: "Bearer test-token" },
 		payload: buildTracePayload(seed),
 	});
-	expect(response.statusCode).toBe(200);
+	expect(response.statusCode).toBe(StatusCodes.OK);
 }
 
 describe("SQLite trace store", () => {

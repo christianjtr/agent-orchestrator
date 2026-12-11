@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { StatusCodes } from "http-status-codes";
 import { isAuthorized } from "../../auth.ts";
 import { InvalidPayloadError } from "../../domain.ts";
 import { normalizeRunPush } from "../../ingest/run-push.ts";
@@ -8,7 +9,7 @@ export function registerRunRoutes(app: FastifyInstance, { config, store, source 
 	app.post("/v1/runs", async (request, reply) => {
 		if (!isAuthorized(request.headers.authorization, config.ingestToken)) {
 			store.recordRequest(false);
-			return reply.code(401).send({ error: "unauthorized" });
+			return reply.code(StatusCodes.UNAUTHORIZED).send({ error: "unauthorized" });
 		}
 
 		let result: ReturnType<typeof normalizeRunPush>;
@@ -17,7 +18,7 @@ export function registerRunRoutes(app: FastifyInstance, { config, store, source 
 		} catch (error) {
 			if (error instanceof InvalidPayloadError) {
 				store.recordRequest(false);
-				return reply.code(400).send({ error: "invalid_payload", message: error.message });
+				return reply.code(StatusCodes.BAD_REQUEST).send({ error: "invalid_payload", message: error.message });
 			}
 			throw error;
 		}
@@ -27,7 +28,7 @@ export function registerRunRoutes(app: FastifyInstance, { config, store, source 
 		store.recordRejectedRuns(result.rejected);
 
 		if (result.rejected > 0) {
-			return reply.code(200).send({
+			return reply.code(StatusCodes.OK).send({
 				partialSuccess: {
 					rejectedRuns: result.rejected,
 					errorMessage: "Some runs were invalid and were not stored.",
@@ -35,6 +36,6 @@ export function registerRunRoutes(app: FastifyInstance, { config, store, source 
 			});
 		}
 
-		return reply.code(200).send({ acceptedRuns: result.records.length });
+		return reply.code(StatusCodes.OK).send({ acceptedRuns: result.records.length });
 	});
 }

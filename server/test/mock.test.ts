@@ -1,3 +1,4 @@
+import { StatusCodes } from "http-status-codes";
 import { expect, it } from "vitest";
 import { buildServer } from "../src/app.ts";
 import type { ServerConfig } from "../src/config.ts";
@@ -33,7 +34,7 @@ it("sends the mock through the authenticated OTLP receiver", async () => {
 		}
 		const result = await sendMock(`http://127.0.0.1:${address.port}`, config.ingestToken, "seed-1");
 
-		expect(result.status).toBe(200);
+		expect(result.status).toBe(StatusCodes.OK);
 		expect(app.traceStore.storedSpans).toBe(3);
 		expect(app.traceStore.counters.acceptedRequests).toBe(1);
 		expect(app.traceStore.spans.every((span) => span.workspaceId === "ws-mock")).toBe(true);

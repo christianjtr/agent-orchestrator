@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { StatusCodes } from "http-status-codes";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.ts";
 import type { ServerConfig } from "../src/config.ts";
@@ -37,13 +38,13 @@ async function ingest(app: FastifyInstance, seed: string): Promise<void> {
 		headers: { authorization: "Bearer test-token" },
 		payload: buildTracePayload(seed),
 	});
-	expect(response.statusCode).toBe(200);
+	expect(response.statusCode).toBe(StatusCodes.OK);
 }
 
 describe("GET /v1/traces", () => {
 	it("returns no traces before ingestion", async () => {
 		const response = await makeServer().inject({ method: "GET", url: "/v1/traces" });
-		expect(response.statusCode).toBe(200);
+		expect(response.statusCode).toBe(StatusCodes.OK);
 		expect(response.json()).toMatchObject({ traces: [], counters: { storedSpans: 0 } });
 	});
 
@@ -75,7 +76,7 @@ describe("GET /v1/traces", () => {
 		const unauthorized = await app.inject({ method: "GET", url: "/v1/traces" });
 		const authorized = await app.inject({ method: "GET", url: "/v1/traces", headers: { authorization: "Bearer query-token" } });
 
-		expect(unauthorized.statusCode).toBe(401);
-		expect(authorized.statusCode).toBe(200);
+		expect(unauthorized.statusCode).toBe(StatusCodes.UNAUTHORIZED);
+		expect(authorized.statusCode).toBe(StatusCodes.OK);
 	});
 });

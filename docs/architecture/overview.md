@@ -46,7 +46,7 @@ Each credential must be resolved server-side to a trusted project, workspace, an
 
 ### Telemetry processing and storage
 
-The application processing layer validates and preserves source identity/attributes, applies a versioned mapping, records data-source provenance, and creates normalized projections. Unknown attributes should not invalidate otherwise valid telemetry. Raw content fields that can contain prompts, responses, or tool data are excluded or redacted by default.
+The application processing layer validates and preserves source identity/attributes, applies a versioned mapping, records data-source provenance, and creates normalized projections. Unknown attributes should not invalidate otherwise valid telemetry. Raw content fields that can contain prompts, responses, or tool data are excluded or redacted by default. Ingestion payloads are validated with Zod at the HTTP/gRPC boundary ([ADR 0005](../adr/0005-zod-validation.md)); envelope errors reject the request, while invalid individual spans or runs are counted and reported as partial success.
 
 The system should distinguish receipt at the edge from successful normalization and persistence. Health is based on valid telemetry arriving and being processed, not merely endpoint reachability.
 

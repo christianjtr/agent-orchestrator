@@ -34,6 +34,7 @@ Reference only: v2 replaces `src/` wholesale, so legacy findings are not being f
 - Product scope is recorded in `docs/decisions/0001-product-scope.md`.
 - OTLP/HTTP trace ingestion is **Accepted** (ADR 0001), received by the app in Phase 1. Storage is **SQLite + Drizzle over `better-sqlite3`** with user-configured retention (ADR 0003, Accepted). PostgreSQL and queueing remain open for hosted/multi-workspace scale.
 - Provider integration is **user-owned** (Decision 0002, Accepted): no per-provider backend adapters or pull connectors; ingestion goes through OTLP, a documented normalized run-push contract, or versioned integration-profile data.
+- Ingestion payloads are validated with Zod 4 in `server/src/ingest/validation.ts` (ADR 0005, Accepted). `domain.ts` stays provider-agnostic (`NormalizedSpan`, `TelemetryAttribute*`); OTLP wire types live in `ingest/otlp.ts`. HTTP adapters and tests use `StatusCodes` from `http-status-codes` instead of numeric literals.
 - Runtime capabilities differ by language and SDK version. Claude Agent SDK traces were documented as beta; verify profile-specific support before claiming it.
 - Agent presentation metadata (role, avatar, color, overrides) must remain separate from raw telemetry.
 
@@ -129,6 +130,15 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - Added migration `0001_fresh_cardiac`: `run_id`/`source` columns, nullable span fields, and a partial unique index for pushed runs. The generated backfill was corrected to derive `run_id` from the old `span_id` and set `source = 'span'`.
 - Re-sending a `runId` updates the pushed run instead of duplicating it; OTLP-derived runs are unaffected.
 - Added 5 tests (auth, payload validation, source binding, idempotent update, partial success). Full suite: 8 files / 35 tests.
+
+### Phase 2 Zod validation (2026-12-11)
+
+- Added `zod@^4.6.7` and `http-status-codes@^2.3.0` as server runtime dependencies (ADR 0005).
+- Moved OTLP wire types into `ingest/otlp.ts`; `domain.ts` now holds only canonical records, errors, and `IngestionResult`. Renamed `StoredSpan` to `NormalizedSpan` and `OtlpAttribute*` to `TelemetryAttribute*`.
+- Added `ingest/validation.ts` with the shared timestamp schema and optional-field transforms. `safeParse` runs per run/span, preserving partial-success behavior; attributes stay opaque.
+- HTTP adapters, the mock client, and HTTP tests use `StatusCodes` instead of numeric literals.
+- Added 5 tests (non-object run body, invalid optional run fields, nullish OTLP arrays, non-array OTLP arrays, raw attribute preservation). Full suite: 8 files / 40 tests.
+- `pnpm server:typecheck`, `pnpm lint:server`, `pnpm server:test`, `pnpm test --run`, `pnpm build`, `pnpm lint`, `pnpm lint:css`, and `pnpm install --frozen-lockfile`: passed.
 
 ## Known constraints and open questions
 

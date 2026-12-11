@@ -1,18 +1,19 @@
 /** Canonical telemetry records shared by ingestion, storage, and transport adapters. */
 
-export interface OtlpAttributeValue {
+/** OTLP AnyValue-shaped attribute value, kept opaque so raw telemetry is preserved. */
+export interface TelemetryAttributeValue {
 	stringValue?: string;
 	boolValue?: boolean;
 	intValue?: string | number;
 	doubleValue?: number;
-	arrayValue?: { values?: OtlpAttributeValue[] };
-	kvlistValue?: { values?: OtlpAttribute[] };
+	arrayValue?: { values?: TelemetryAttributeValue[] };
+	kvlistValue?: { values?: TelemetryAttribute[] };
 	bytesValue?: string;
 }
 
-export interface OtlpAttribute {
+export interface TelemetryAttribute {
 	key?: string;
-	value?: OtlpAttributeValue;
+	value?: TelemetryAttributeValue;
 }
 
 export interface TelemetrySource {
@@ -21,8 +22,18 @@ export interface TelemetrySource {
 	dataSourceId: string;
 }
 
+export interface SpanStatus {
+	code: number | string | null;
+	message: string | null;
+}
+
+export interface InstrumentationScope {
+	name: string | null;
+	version: string | null;
+}
+
 /** A normalized OTLP span, already bound to a server-side source. */
-export interface StoredSpan extends TelemetrySource {
+export interface NormalizedSpan extends TelemetrySource {
 	traceId: string;
 	spanId: string;
 	parentSpanId: string | null;
@@ -30,10 +41,10 @@ export interface StoredSpan extends TelemetrySource {
 	kind: number | string | null;
 	startTimeUnixNano: string;
 	endTimeUnixNano: string;
-	status: { code: number | string | null; message: string | null };
-	resourceAttributes: OtlpAttribute[];
-	scope: { name: string | null; version: string | null };
-	attributes: OtlpAttribute[];
+	status: SpanStatus;
+	resourceAttributes: TelemetryAttribute[];
+	scope: InstrumentationScope;
+	attributes: TelemetryAttribute[];
 	receivedAt: string;
 }
 
@@ -63,15 +74,4 @@ export class InvalidPayloadError extends Error {
 		super(message);
 		this.name = "InvalidPayloadError";
 	}
-}
-
-/** Accepts a decimal string or safe non-negative integer and normalizes it to a string. */
-export function parseTimestamp(value: unknown): string | null {
-	if (typeof value === "string" && /^\d{1,20}$/.test(value)) {
-		return value;
-	}
-	if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) {
-		return String(value);
-	}
-	return null;
 }

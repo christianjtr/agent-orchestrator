@@ -1,5 +1,5 @@
 import * as protobuf from "protobufjs";
-import type { OtlpAttribute, OtlpAttributeValue } from "../domain.ts";
+import type { TelemetryAttribute, TelemetryAttributeValue } from "../domain.ts";
 import type { OtlpResourceSpans, OtlpSpan, OtlpTraceRequest } from "./otlp.ts";
 
 // Minimal OTLP trace schema subset. Field numbers are the protocol contract; package names are local.
@@ -160,13 +160,13 @@ function span(raw: Record<string, unknown>): OtlpSpan {
 	};
 }
 
-function attributes(value: unknown): OtlpAttribute[] {
+function attributes(value: unknown): TelemetryAttribute[] {
 	return records(value)
-		.map((entry): OtlpAttribute => ({ key: stringOrUndefined(entry.key), value: anyValue(entry.value) }))
+		.map((entry): TelemetryAttribute => ({ key: stringOrUndefined(entry.key), value: anyValue(entry.value) }))
 		.filter((attribute) => attribute.key !== undefined);
 }
 
-function anyValue(value: unknown): OtlpAttributeValue | undefined {
+function anyValue(value: unknown): TelemetryAttributeValue | undefined {
 	if (!isRecord(value)) {
 		return undefined;
 	}
@@ -185,7 +185,7 @@ function anyValue(value: unknown): OtlpAttributeValue | undefined {
 	if (isRecord(value.arrayValue)) {
 		const values = records(value.arrayValue.values)
 			.map(anyValue)
-			.filter((item): item is OtlpAttributeValue => item !== undefined);
+			.filter((item): item is TelemetryAttributeValue => item !== undefined);
 		return { arrayValue: { values } };
 	}
 	if (isRecord(value.kvlistValue)) {
@@ -197,7 +197,7 @@ function anyValue(value: unknown): OtlpAttributeValue | undefined {
 	return undefined;
 }
 
-function attributesToProto(value: OtlpAttribute[] | undefined): unknown[] {
+function attributesToProto(value: TelemetryAttribute[] | undefined): unknown[] {
 	return (value ?? []).map((attribute) => ({
 		key: attribute.key,
 		value: attribute.value,

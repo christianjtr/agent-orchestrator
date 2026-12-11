@@ -1,5 +1,5 @@
 import { asc, count, lt, sql } from "drizzle-orm";
-import type { NormalizedRun, StoredSpan } from "../domain.ts";
+import type { NormalizedRun, NormalizedSpan } from "../domain.ts";
 import { type DatabaseHandle, openDatabase } from "./db.ts";
 import { projectTelemetry } from "./projections.ts";
 import { type NewRunRow, type RunRow, runs as runsTable, type SpanRow, spans as spansTable, type ToolCallRow, toolCalls as toolCallsTable } from "./schema.ts";
@@ -8,7 +8,7 @@ export interface TraceSummary {
 	traceId: string;
 	startTimeUnixNano: string;
 	endTimeUnixNano: string;
-	spans: StoredSpan[];
+	spans: NormalizedSpan[];
 }
 
 export interface StoreCounters {
@@ -52,7 +52,7 @@ export class TraceStore {
 		this.prune();
 	}
 
-	add(spans: StoredSpan[]): void {
+	add(spans: NormalizedSpan[]): void {
 		const projected = projectTelemetry(spans);
 		this.#store.db.transaction((tx) => {
 			if (spans.length > 0) {
@@ -140,7 +140,7 @@ export class TraceStore {
 
 	/** Groups stored spans by trace, newest trace first. Spans inside a trace are ordered by start time. */
 	traces(limit: number): TraceSummary[] {
-		const groups = new Map<string, StoredSpan[]>();
+		const groups = new Map<string, NormalizedSpan[]>();
 		for (const span of this.spans) {
 			const group = groups.get(span.traceId);
 			if (group) {
@@ -169,7 +169,7 @@ export class TraceStore {
 			.slice(0, limit);
 	}
 
-	get spans(): readonly StoredSpan[] {
+	get spans(): readonly NormalizedSpan[] {
 		return this.#store.db.select().from(spansTable).orderBy(asc(spansTable.id)).all().map(fromSpanRow);
 	}
 
@@ -204,7 +204,7 @@ function toPushRunRow(run: NormalizedRun): NewRunRow {
 	};
 }
 
-function toSpanRow(span: StoredSpan) {
+function toSpanRow(span: NormalizedSpan) {
 	return {
 		workspaceId: span.workspaceId,
 		projectId: span.projectId,
@@ -226,7 +226,7 @@ function toSpanRow(span: StoredSpan) {
 	};
 }
 
-function fromSpanRow(row: SpanRow): StoredSpan {
+function fromSpanRow(row: SpanRow): NormalizedSpan {
 	return {
 		workspaceId: row.workspaceId,
 		projectId: row.projectId,

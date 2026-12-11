@@ -31,13 +31,14 @@ After changing `server/src/schema.ts`, generate a migration with `pnpm db:genera
 src/
   domain.ts              # Canonical records + shared errors (no HTTP/gRPC/Drizzle)
   ingest/                # Payload normalizers/codecs -> IngestionResult<T>
+    validation.ts        # Shared Zod schemas/helpers for untrusted payloads
   transport/http/        # Fastify route adapters (auth, parsing, status codes)
   transport/grpc.ts      # OTLP/gRPC adapter
   storage/               # SQLite/Drizzle schema, db, store, projections
   dev/                   # Deterministic mock and DB seed
 ```
 
-Conventions (ADR 0004): source/tenant is bound server-side; normalizers return `{ records, rejected }`; dependencies go `transport -> ingest/storage -> domain`; only `storage/` imports Drizzle.
+Conventions (ADR 0004, ADR 0005): source/tenant is bound server-side; normalizers return `{ records, rejected }`; dependencies go `transport -> ingest/storage -> domain`; only `storage/` imports Drizzle. Ingestion payloads are validated with Zod at the trust boundary, and HTTP response codes come from `http-status-codes` (`StatusCodes.OK`, `StatusCodes.BAD_REQUEST`, and so on) rather than numeric literals.
 
 ## Endpoints
 

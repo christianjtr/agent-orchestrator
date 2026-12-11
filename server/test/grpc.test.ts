@@ -8,6 +8,7 @@ import {
 	status,
 } from "@grpc/grpc-js";
 import type { FastifyInstance } from "fastify";
+import { StatusCodes } from "http-status-codes";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.ts";
 import type { ServerConfig } from "../src/config.ts";
@@ -189,7 +190,7 @@ describe("OTLP/gRPC ingestion", () => {
 
 		const response = await started.inject({ method: "GET", url: "/v1/traces" });
 
-		expect(response.statusCode).toBe(200);
+		expect(response.statusCode).toBe(StatusCodes.OK);
 		expect(response.json()).toMatchObject({ traces: [{ traceId: validSpan.traceId }] });
 	});
 });

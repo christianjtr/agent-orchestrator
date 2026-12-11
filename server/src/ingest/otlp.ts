@@ -1,11 +1,6 @@
-import {
-	type IngestionResult,
-	InvalidPayloadError,
-	type OtlpAttribute,
-	parseTimestamp,
-	type StoredSpan,
-	type TelemetrySource,
-} from "../domain.ts";
+import { z } from "zod";
+import type { IngestionResult, NormalizedSpan, TelemetryAttribute, TelemetrySource } from "../domain.ts";
+import { invalidPayloadError, isRecord, timestampSchema, toAttributes } from "./validation.ts";
 
 export interface OtlpSpan {
 	traceId?: string;
@@ -15,7 +10,7 @@ export interface OtlpSpan {
 	kind?: number | string;
 	startTimeUnixNano?: string | number;
 	endTimeUnixNano?: string | number;
-	attributes?: OtlpAttribute[];
+	attributes?: TelemetryAttribute[];
 	status?: { code?: number | string; message?: string };
 	[key: string]: unknown;
 }
@@ -26,7 +21,7 @@ export interface OtlpScopeSpans {
 }
 
 export interface OtlpResourceSpans {
-	resource?: { attributes?: OtlpAttribute[] };
+	resource?: { attributes?: TelemetryAttribute[] };
 	scopeSpans?: OtlpScopeSpans[];
 }
 
@@ -37,103 +32,90 @@ export interface OtlpTraceRequest {
 const TRACE_ID = /^[0-9a-f]{32}$/i;
 const SPAN_ID = /^[0-9a-f]{16}$/i;
 
-export function normalizeTraceRequest(body: unknown, source: TelemetrySource, receivedAt: string): IngestionResult<StoredSpan> {
-	if (!isRecord(body)) {
-		throw new InvalidPayloadError("Request body must be a JSON object");
-	}
-	if (!Array.isArray(body.resourceSpans)) {
-		throw new InvalidPayloadError("resourceSpans must be an array");
+const traceRequestSchema = z.object({
+	resourceSpans: z.array(
+		z.object({
+			resource: z.unknown().optional(),
+			scopeSpans: z
+				.array(
+					z.object({
+						scope: z.unknown().optional(),
+						spans: z
+							.array(z.unknown())
+							.nullish()
+							.transform((value) => value ?? []),
+					}),
+				)
+				.nullish()
+				.transform((value) => value ?? []),
+		}),
+	),
+});
+
+const spanSchema = z.object({
+	traceId: z.string().regex(TRACE_ID),
+	spanId: z.string().regex(SPAN_ID),
+	name: z.string(),
+	startTimeUnixNano: timestampSchema,
+	endTimeUnixNano: timestampSchema,
+	parentSpanId: z
+		.unknown()
+		.optional()
+		.transform((value) => (typeof value === "string" && value.length > 0 ? value : null)),
+	kind: z
+		.unknown()
+		.optional()
+		.transform((value) => {
+			return typeof value === "number" || typeof value === "string" ? value : null;
+		}),
+	status: z
+		.unknown()
+		.optional()
+		.transform((value) => {
+			const status = isRecord(value) ? value : {};
+			return {
+				code: typeof status.code === "number" || typeof status.code === "string" ? status.code : null,
+				message: typeof status.message === "string" ? status.message : null,
+			};
+		}),
+	attributes: z.unknown().optional().transform(toAttributes),
+});
+
+export function normalizeTraceRequest(body: unknown, source: TelemetrySource, receivedAt: string): IngestionResult<NormalizedSpan> {
+	const parsed = traceRequestSchema.safeParse(body);
+	if (!parsed.success) {
+		throw invalidPayloadError(parsed.error);
 	}
 
-	const records: StoredSpan[] = [];
+	const records: NormalizedSpan[] = [];
 	let rejected = 0;
 
-	for (const resourceSpans of body.resourceSpans) {
-		if (!isRecord(resourceSpans)) {
-			throw new InvalidPayloadError("resourceSpans entries must be objects");
-		}
-		const resourceAttributes = attributeArray(isRecord(resourceSpans.resource) ? resourceSpans.resource.attributes : undefined);
-		const scopeSpans = resourceSpans.scopeSpans ?? [];
-		if (!Array.isArray(scopeSpans)) {
-			throw new InvalidPayloadError("scopeSpans must be an array");
-		}
+	for (const resourceSpans of parsed.data.resourceSpans) {
+		const resourceAttributes = toAttributes(isRecord(resourceSpans.resource) ? resourceSpans.resource.attributes : undefined);
 
-		for (const scopeEntry of scopeSpans) {
-			if (!isRecord(scopeEntry)) {
-				throw new InvalidPayloadError("scopeSpans entries must be objects");
-			}
-			const scope: Record<string, unknown> = isRecord(scopeEntry.scope) ? scopeEntry.scope : {};
-			const rawSpans = scopeEntry.spans ?? [];
-			if (!Array.isArray(rawSpans)) {
-				throw new InvalidPayloadError("spans must be an array");
-			}
+		for (const scopeEntry of resourceSpans.scopeSpans) {
+			const scope = isRecord(scopeEntry.scope) ? scopeEntry.scope : {};
 
-			for (const rawSpan of rawSpans) {
-				const span = normalizeSpan(rawSpan, source, receivedAt, {
+			for (const rawSpan of scopeEntry.spans) {
+				const span = spanSchema.safeParse(rawSpan);
+				if (!span.success) {
+					rejected += 1;
+					continue;
+				}
+
+				records.push({
+					...source,
+					...span.data,
 					resourceAttributes,
 					scope: {
 						name: typeof scope.name === "string" ? scope.name : null,
 						version: typeof scope.version === "string" ? scope.version : null,
 					},
+					receivedAt,
 				});
-				if (span) {
-					records.push(span);
-				} else {
-					rejected += 1;
-				}
 			}
 		}
 	}
 
 	return { records, rejected };
-}
-
-function normalizeSpan(raw: unknown, source: TelemetrySource, receivedAt: string, context: Pick<StoredSpan, "resourceAttributes" | "scope">): StoredSpan | null {
-	if (!isRecord(raw)) {
-		return null;
-	}
-	if (typeof raw.traceId !== "string" || !TRACE_ID.test(raw.traceId)) {
-		return null;
-	}
-	if (typeof raw.spanId !== "string" || !SPAN_ID.test(raw.spanId)) {
-		return null;
-	}
-	if (typeof raw.name !== "string") {
-		return null;
-	}
-
-	const start = parseTimestamp(raw.startTimeUnixNano);
-	const end = parseTimestamp(raw.endTimeUnixNano);
-	if (start === null || end === null) {
-		return null;
-	}
-
-	const status: Record<string, unknown> = isRecord(raw.status) ? raw.status : {};
-
-	return {
-		...source,
-		traceId: raw.traceId,
-		spanId: raw.spanId,
-		parentSpanId: typeof raw.parentSpanId === "string" && raw.parentSpanId.length > 0 ? raw.parentSpanId : null,
-		name: raw.name,
-		kind: typeof raw.kind === "number" || typeof raw.kind === "string" ? raw.kind : null,
-		startTimeUnixNano: start,
-		endTimeUnixNano: end,
-		status: {
-			code: typeof status.code === "number" || typeof status.code === "string" ? status.code : null,
-			message: typeof status.message === "string" ? status.message : null,
-		},
-		resourceAttributes: context.resourceAttributes,
-		scope: context.scope,
-		attributes: attributeArray(raw.attributes),
-		receivedAt,
-	};
-}
-
-function attributeArray(value: unknown): OtlpAttribute[] {
-	return Array.isArray(value) ? (value as OtlpAttribute[]) : [];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
