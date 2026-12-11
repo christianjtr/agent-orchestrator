@@ -60,8 +60,8 @@ The console reads `GET /v1/traces` and `GET /v1/integrations/profiles` through V
 - `runs` holds two kinds. OTLP-derived runs come from spans whose `gen_ai.operation.name` is `invoke_agent` and record agent name, model, token usage, status, and timing when those attributes exist (`source = "span"`, `run_id` = span ID). Pushed runs come from `POST /v1/runs` (`source = "push"`); `span_id`, `parent_span_id`, and `operation_name` stay null.
 - `tool_calls` is projected from `execute_tool` spans and records `gen_ai.tool.name`, status, and timing.
 - `agent_identity` and `integrations` are reserved for product-owned identity records and user-owned integration profiles. They are not populated from telemetry.
-- Integration profiles live in `config/integration-profiles.json` as versioned guidance data; they are validated at startup and never executed as connector code.
-- Prompts, responses, tool inputs, and tool outputs are not stored. Missing `gen_ai.*` fields stay null; nothing is inferred.
+- Integration profiles live in `config/integration-profiles.json` as versioned guidance data; they are validated at startup and never executed as connector code. The catalog includes `generic-otlp`, `claude-agent-sdk`, `openai-agents-sdk`, and `langgraph`; provider capabilities stay conservative (`beta` or `unverified`) until tested end to end.
+- Prompts, responses, tool inputs, and tool outputs are not extracted into dedicated fields; span attributes are stored as received. Missing `gen_ai.*` fields stay null; nothing is inferred.
 - Oldest spans (and derived rows) are dropped once `AO_MAX_SPANS` is exceeded. Rows older than `AO_RETENTION_DAYS` are deleted at startup and hourly.
 
 ## Environment
