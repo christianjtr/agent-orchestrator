@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { StatusCodes } from "http-status-codes";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.ts";
 import type { ServerConfig } from "../src/config.ts";
@@ -52,7 +53,7 @@ const validSpan = {
 describe("OTLP/HTTP ingestion", () => {
 	it("reports empty health before any telemetry", async () => {
 		const response = await makeServer().inject({ method: "GET", url: "/health" });
-		expect(response.statusCode).toBe(200);
+		expect(response.statusCode).toBe(StatusCodes.OK);
 		expect(response.json()).toMatchObject({
 			status: "ok",
 			source: { workspaceId: "ws-1", projectId: "proj-1", dataSourceId: "ds-1" },
@@ -70,8 +71,8 @@ describe("OTLP/HTTP ingestion", () => {
 			payload: buildTracePayload(),
 		});
 
-		expect(missing.statusCode).toBe(401);
-		expect(invalid.statusCode).toBe(401);
+		expect(missing.statusCode).toBe(StatusCodes.UNAUTHORIZED);
+		expect(invalid.statusCode).toBe(StatusCodes.UNAUTHORIZED);
 		expect(app.traceStore.storedSpans).toBe(0);
 		expect(app.traceStore.counters.rejectedRequests).toBe(2);
 	});
@@ -86,7 +87,7 @@ describe("OTLP/HTTP ingestion", () => {
 			payload,
 		});
 
-		expect(response.statusCode).toBe(200);
+		expect(response.statusCode).toBe(StatusCodes.OK);
 		expect(response.json()).toEqual({});
 		expect(app.traceStore.spans).toHaveLength(1);
 		expect(app.traceStore.spans[0]).toMatchObject({
@@ -106,7 +107,7 @@ describe("OTLP/HTTP ingestion", () => {
 			headers: { authorization: "Bearer test-token" },
 			payload: { resourceSpans: "not-an-array" },
 		});
-		expect(response.statusCode).toBe(400);
+		expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST);
 	});
 
 	it("accepts valid spans and reports invalid ones as partial success", async () => {
@@ -118,7 +119,7 @@ describe("OTLP/HTTP ingestion", () => {
 			payload: payloadWithSpans([validSpan, { ...validSpan, spanId: "too-short" }]),
 		});
 
-		expect(response.statusCode).toBe(200);
+		expect(response.statusCode).toBe(StatusCodes.OK);
 		expect(response.json()).toMatchObject({ partialSuccess: { rejectedSpans: 1 } });
 		expect(app.traceStore.storedSpans).toBe(1);
 		expect(app.traceStore.counters.rejectedSpans).toBe(1);
@@ -136,7 +137,7 @@ describe("OTLP/HTTP ingestion", () => {
 			]),
 		});
 
-		expect(response.statusCode).toBe(200);
+		expect(response.statusCode).toBe(StatusCodes.OK);
 		expect(response.json()).toMatchObject({ partialSuccess: { rejectedSpans: 2 } });
 		expect(app.traceStore.storedSpans).toBe(0);
 	});
@@ -150,9 +151,63 @@ describe("OTLP/HTTP ingestion", () => {
 			payload: buildTracePayload("cap"),
 		});
 
-		expect(response.statusCode).toBe(200);
+		expect(response.statusCode).toBe(StatusCodes.OK);
 		expect(app.traceStore.storedSpans).toBe(2);
 		expect(app.traceStore.counters.acceptedSpans).toBe(3);
 		expect(app.traceStore.spans[0]?.name).toBe("invoke_agent researcher");
+	});
+
+	it("treats nullish scopeSpans and spans as empty", async () => {
+		const app = makeServer();
+		const nullishScope = await app.inject({
+			method: "POST",
+			url: "/v1/traces",
+			headers: { authorization: "Bearer test-token" },
+			payload: { resourceSpans: [{ resource: null, scopeSpans: null }] },
+		});
+		const nullishSpans = await app.inject({
+			method: "POST",
+			url: "/v1/traces",
+			headers: { authorization: "Bearer test-token" },
+			payload: { resourceSpans: [{ scopeSpans: [{ spans: null }] }] },
+		});
+
+		expect(nullishScope.statusCode).toBe(StatusCodes.OK);
+		expect(nullishSpans.statusCode).toBe(StatusCodes.OK);
+		expect(app.traceStore.storedSpans).toBe(0);
+	});
+
+	it("rejects non-array scopeSpans and spans", async () => {
+		const app = makeServer();
+		const invalidScope = await app.inject({
+			method: "POST",
+			url: "/v1/traces",
+			headers: { authorization: "Bearer test-token" },
+			payload: { resourceSpans: [{ scopeSpans: "nope" }] },
+		});
+		const invalidSpans = await app.inject({
+			method: "POST",
+			url: "/v1/traces",
+			headers: { authorization: "Bearer test-token" },
+			payload: { resourceSpans: [{ scopeSpans: [{ spans: "nope" }] }] },
+		});
+
+		expect(invalidScope.statusCode).toBe(StatusCodes.BAD_REQUEST);
+		expect(invalidSpans.statusCode).toBe(StatusCodes.BAD_REQUEST);
+		expect(app.traceStore.storedSpans).toBe(0);
+	});
+
+	it("preserves raw attribute objects", async () => {
+		const app = makeServer();
+		const attribute = { key: "gen_ai.custom", value: { stringValue: "x", extra: { nested: [1, 2] } } };
+		const response = await app.inject({
+			method: "POST",
+			url: "/v1/traces",
+			headers: { authorization: "Bearer test-token" },
+			payload: payloadWithSpans([{ ...validSpan, attributes: [attribute] }]),
+		});
+
+		expect(response.statusCode).toBe(StatusCodes.OK);
+		expect(app.traceStore.spans[0]?.attributes).toEqual([attribute]);
 	});
 });

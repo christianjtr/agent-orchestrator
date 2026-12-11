@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { StatusCodes } from "http-status-codes";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.ts";
 import type { ServerConfig } from "../src/config.ts";
@@ -53,14 +54,14 @@ describe("POST /v1/runs", () => {
 	it("requires the ingest token", async () => {
 		const app = makeServer();
 		const response = await push(app, { runs: [validRun] }, "wrong-token");
-		expect(response.statusCode).toBe(401);
+		expect(response.statusCode).toBe(StatusCodes.UNAUTHORIZED);
 		expect(app.traceStore.runs).toHaveLength(0);
 	});
 
 	it("rejects a payload without a runs array", async () => {
 		const app = makeServer();
 		const response = await push(app, { runs: "nope" });
-		expect(response.statusCode).toBe(400);
+		expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST);
 		expect(response.json()).toMatchObject({ error: "invalid_payload" });
 	});
 
@@ -68,7 +69,7 @@ describe("POST /v1/runs", () => {
 		const app = makeServer();
 		const response = await push(app, { runs: [validRun] });
 
-		expect(response.statusCode).toBe(200);
+		expect(response.statusCode).toBe(StatusCodes.OK);
 		expect(app.traceStore.runs).toHaveLength(1);
 		expect(app.traceStore.runs[0]).toMatchObject({
 			workspaceId: "ws-1",
@@ -95,7 +96,7 @@ describe("POST /v1/runs", () => {
 		const updated = { ...validRun, outputTokens: 99, statusCode: "2" };
 		const response = await push(app, { runs: [updated] });
 
-		expect(response.statusCode).toBe(200);
+		expect(response.statusCode).toBe(StatusCodes.OK);
 		expect(app.traceStore.runs).toHaveLength(1);
 		expect(app.traceStore.runs[0]).toMatchObject({ outputTokens: 99, statusCode: "2" });
 		expect(app.traceStore.counters).toMatchObject({ acceptedRuns: 2 });
@@ -107,9 +108,51 @@ describe("POST /v1/runs", () => {
 			runs: [validRun, { runId: "", startTimeUnixNano: "1", endTimeUnixNano: "2" }, { runId: "run-3" }],
 		});
 
-		expect(response.statusCode).toBe(200);
+		expect(response.statusCode).toBe(StatusCodes.OK);
 		expect(response.json()).toMatchObject({ partialSuccess: { rejectedRuns: 2 } });
 		expect(app.traceStore.runs.map((run) => run.runId)).toEqual(["run-1"]);
 		expect(app.traceStore.counters).toMatchObject({ acceptedRuns: 1, rejectedRuns: 2 });
+	});
+
+	it("rejects a body that is not an object", async () => {
+		const app = makeServer();
+		const response = await push(app, []);
+
+		expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST);
+		expect(response.json()).toMatchObject({ error: "invalid_payload" });
+	});
+
+	it("stores invalid optional fields as null and normalizes numeric timestamps", async () => {
+		const app = makeServer();
+		const response = await push(app, {
+			runs: [
+				{
+					runId: "run-null",
+					startTimeUnixNano: 1,
+					endTimeUnixNano: "2",
+					agentName: 42,
+					model: "",
+					inputTokens: "nope",
+					outputTokens: -1,
+					statusCode: true,
+					statusMessage: " ",
+					traceId: " ".repeat(3),
+				},
+			],
+		});
+
+		expect(response.statusCode).toBe(StatusCodes.OK);
+		expect(app.traceStore.runs[0]).toMatchObject({
+			runId: "run-null",
+			startTimeUnixNano: "1",
+			endTimeUnixNano: "2",
+			agentName: null,
+			model: null,
+			inputTokens: null,
+			outputTokens: null,
+			statusCode: null,
+			statusMessage: null,
+			traceId: null,
+		});
 	});
 });

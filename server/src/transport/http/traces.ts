@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { StatusCodes } from "http-status-codes";
 import { isAuthorized } from "../../auth.ts";
 import { InvalidPayloadError } from "../../domain.ts";
 import { normalizeTraceRequest } from "../../ingest/otlp.ts";
@@ -11,7 +12,7 @@ const MAX_QUERY_LIMIT = 500;
 export function registerTraceRoutes(app: FastifyInstance, { config, store, source }: HttpContext): void {
 	app.get("/v1/traces", async (request, reply) => {
 		if (config.queryToken && !isAuthorized(request.headers.authorization, config.queryToken)) {
-			return reply.code(401).send({ error: "unauthorized" });
+			return reply.code(StatusCodes.UNAUTHORIZED).send({ error: "unauthorized" });
 		}
 
 		const limit = readLimit((request.query as { limit?: string }).limit);
@@ -24,7 +25,7 @@ export function registerTraceRoutes(app: FastifyInstance, { config, store, sourc
 	app.post("/v1/traces", async (request, reply) => {
 		if (!isAuthorized(request.headers.authorization, config.ingestToken)) {
 			store.recordRequest(false);
-			return reply.code(401).send({ error: "unauthorized" });
+			return reply.code(StatusCodes.UNAUTHORIZED).send({ error: "unauthorized" });
 		}
 
 		const receivedAt = new Date().toISOString();
@@ -37,7 +38,7 @@ export function registerTraceRoutes(app: FastifyInstance, { config, store, sourc
 				payload = decodeTraceRequest(payload);
 			} catch {
 				store.recordRequest(false);
-				return reply.code(400).send({ error: "invalid_payload", message: "Invalid OTLP protobuf payload" });
+				return reply.code(StatusCodes.BAD_REQUEST).send({ error: "invalid_payload", message: "Invalid OTLP protobuf payload" });
 			}
 		}
 
@@ -47,7 +48,7 @@ export function registerTraceRoutes(app: FastifyInstance, { config, store, sourc
 		} catch (error) {
 			if (error instanceof InvalidPayloadError) {
 				store.recordRequest(false);
-				return reply.code(400).send({ error: "invalid_payload", message: error.message });
+				return reply.code(StatusCodes.BAD_REQUEST).send({ error: "invalid_payload", message: error.message });
 			}
 			throw error;
 		}
@@ -57,7 +58,7 @@ export function registerTraceRoutes(app: FastifyInstance, { config, store, sourc
 		store.recordRejectedSpans(result.rejected);
 
 		if (result.rejected > 0) {
-			return reply.code(200).send({
+			return reply.code(StatusCodes.OK).send({
 				partialSuccess: {
 					rejectedSpans: result.rejected,
 					errorMessage: "Some spans were invalid and were not stored.",
@@ -66,7 +67,7 @@ export function registerTraceRoutes(app: FastifyInstance, { config, store, sourc
 		}
 
 		// OTLP/HTTP success response: an empty ExportTraceServiceResponse.
-		return reply.code(200).send({});
+		return reply.code(StatusCodes.OK).send({});
 	});
 }
 

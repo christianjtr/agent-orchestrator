@@ -1,11 +1,11 @@
-import type { OtlpAttribute, OtlpAttributeValue, StoredSpan } from "../domain.ts";
+import type { NormalizedSpan, TelemetryAttribute, TelemetryAttributeValue } from "../domain.ts";
 import type { NewRunRow, NewToolCallRow } from "./schema.ts";
 
 /**
  * Derives runs and tool calls from standard `gen_ai.*` span attributes.
  * Missing attributes stay null; nothing is inferred beyond what the span provides.
  */
-export function projectTelemetry(spans: StoredSpan[]): { runs: NewRunRow[]; toolCalls: NewToolCallRow[] } {
+export function projectTelemetry(spans: NormalizedSpan[]): { runs: NewRunRow[]; toolCalls: NewToolCallRow[] } {
 	const runs: NewRunRow[] = [];
 	const toolCalls: NewToolCallRow[] = [];
 
@@ -33,7 +33,7 @@ export function projectTelemetry(spans: StoredSpan[]): { runs: NewRunRow[]; tool
 	return { runs, toolCalls };
 }
 
-function source(span: StoredSpan) {
+function source(span: NormalizedSpan) {
 	return {
 		workspaceId: span.workspaceId,
 		projectId: span.projectId,
@@ -49,12 +49,12 @@ function source(span: StoredSpan) {
 	};
 }
 
-function stringAttribute(attributes: OtlpAttribute[], key: string): string | null {
+function stringAttribute(attributes: TelemetryAttribute[], key: string): string | null {
 	const value = attributeValue(attributes, key);
 	return typeof value?.stringValue === "string" ? value.stringValue : null;
 }
 
-function intAttribute(attributes: OtlpAttribute[], key: string): number | null {
+function intAttribute(attributes: TelemetryAttribute[], key: string): number | null {
 	const value = attributeValue(attributes, key)?.intValue;
 	if (typeof value === "number") {
 		return Number.isSafeInteger(value) ? value : null;
@@ -66,7 +66,7 @@ function intAttribute(attributes: OtlpAttribute[], key: string): number | null {
 	return null;
 }
 
-function attributeValue(attributes: OtlpAttribute[], key: string): OtlpAttributeValue | undefined {
+function attributeValue(attributes: TelemetryAttribute[], key: string): TelemetryAttributeValue | undefined {
 	for (const attribute of attributes) {
 		if (attribute.key === key) {
 			return attribute.value;

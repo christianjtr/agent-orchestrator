@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import type { OtlpAttribute } from "../domain.ts";
+import { StatusCodes } from "http-status-codes";
+import type { TelemetryAttribute } from "../domain.ts";
 import type { OtlpTraceRequest } from "../ingest/otlp.ts";
 
 const BASE_TIME_UNIX_NANO = 1_700_000_000_000_000_000n;
@@ -10,7 +11,7 @@ interface ScenarioSpan {
 	parentIndex: number | null;
 	offsetMs: number;
 	durationMs: number;
-	attributes: OtlpAttribute[];
+	attributes: TelemetryAttribute[];
 	status: { code: number; message?: string };
 }
 
@@ -108,11 +109,11 @@ export async function sendMock(baseUrl: string, token: string, seed = "demo"): P
 	return { status: response.status, body };
 }
 
-function stringAttribute(key: string, value: string): OtlpAttribute {
+function stringAttribute(key: string, value: string): TelemetryAttribute {
 	return { key, value: { stringValue: value } };
 }
 
-function intAttribute(key: string, value: number): OtlpAttribute {
+function intAttribute(key: string, value: number): TelemetryAttribute {
 	return { key, value: { intValue: value } };
 }
 
@@ -134,7 +135,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 	const baseUrl = process.env.AO_BASE_URL ?? `http://${host}:${port}`;
 	const result = await sendMock(baseUrl, token, process.env.AO_MOCK_SEED ?? "demo");
 	console.log(JSON.stringify(result, null, 2));
-	if (result.status !== 200) {
+	if (result.status !== StatusCodes.OK) {
 		process.exit(1);
 	}
 }
