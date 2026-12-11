@@ -56,7 +56,7 @@ Integration profiles are user-editable, versioned JSON data (`config/integration
 
 ### Frontend
 
-The Vue console provides trace exploration in Phase 1: a trace list plus a span tree with status, timing, and attributes. Phase 2 adds metrics views over runs (planned). Integrations/Data Sources, agent overview, activity, execution interpretation, and agent presentation settings come later. Use a span tree when parent-child telemetry exists; only render a workflow graph when enough explicit topology is present. GSAP animations must be driven by real events/state and must not imply missing relationships.
+The Vue console provides trace exploration in Phase 1: a trace list plus a span tree with status, timing, and attributes. Phase 2 adds a read-only Integrations view listing profile capabilities, setup steps, and mapping suggestions; metrics views over runs remain planned. Management of Integrations/Data Sources, agent overview, activity, execution interpretation, and agent presentation settings come later. Use a span tree when parent-child telemetry exists; only render a workflow graph when enough explicit topology is present. GSAP animations must be driven by real events/state and must not imply missing relationships.
 
 ## Canonical concepts
 

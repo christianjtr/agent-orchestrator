@@ -8,7 +8,7 @@ Integration support should primarily be self-service instrumentation/configurati
 
 ## Current milestone
 
-**Phase 1 complete; Phase 2 in progress.** The legacy demo is frozen at tag `v0.1.0-demo`. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, SQLite durable storage, single-workspace tenancy-ready posture) are accepted in ADR 0001, ADR 0002, and ADR 0003. Phase 1 includes a receiver accepting OTLP/HTTP JSON and protobuf and OTLP/gRPC protobuf, query API, health endpoint, deterministic mock, and a minimal Vue trace console that replaces the legacy `src/`. Phase 2 implements SQLite storage through Drizzle (`better-sqlite3`), versioned migrations, ingestion-time `runs`/`tool_calls` projections from `gen_ai.*`, the normalized run-push contract, user-configured retention, mock seeding, and a validated versioned integration-profile catalog (ADR 0003, ADR 0006). User-owned integration profiles are started as data; provider-specific profiles and management UI remain planned.
+**Phase 1 complete; Phase 2 in progress.** The legacy demo is frozen at tag `v0.1.0-demo`. Decisions (OTLP/HTTP direct receiver, Node.js + TypeScript backend, SQLite durable storage, single-workspace tenancy-ready posture) are accepted in ADR 0001, ADR 0002, and ADR 0003. Phase 1 includes a receiver accepting OTLP/HTTP JSON and protobuf and OTLP/gRPC protobuf, query API, health endpoint, deterministic mock, and a minimal Vue trace console that replaces the legacy `src/`. Phase 2 implements SQLite storage through Drizzle (`better-sqlite3`), versioned migrations, ingestion-time `runs`/`tool_calls` projections from `gen_ai.*`, the normalized run-push contract, user-configured retention, mock seeding, and a validated versioned integration-profile catalog (ADR 0003, ADR 0006). User-owned integration profiles are started as data and shown in a read-only console view; provider-specific profiles, profile assignment, and management UI remain planned.
 
 ## Architecture
 
@@ -147,6 +147,12 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - Added read-only `GET /v1/integrations/profiles` with the same auth posture as the query API.
 - Added 6 tests (default catalog, file loading, invalid capability, duplicate versions, catalog endpoint, auth). Full suite: 8 files / 41 tests.
 - `pnpm server:typecheck`, `pnpm lint:server`, and `pnpm server:test`: passed.
+
+### Phase 2 integrations console view (2026-12-11)
+
+- Added `fetchIntegrationProfiles` and profile types to `src/`; `App.vue` now has Traces/Integrations tabs.
+- The Integrations view lists name/version, signal capabilities, setup steps, mapping suggestions, and limitations. It is read-only; no editing or assignment.
+- `pnpm build`, `pnpm lint`, `pnpm lint:css`, and `pnpm test --run` (9 files / 46 tests): passed.
 
 ## Known constraints and open questions
 

@@ -51,3 +51,34 @@ export interface TracesResponse {
 	traces: TraceSummary[];
 	counters: StoreCounters;
 }
+
+export type SignalCapability = "supported" | "beta" | "unverified" | "unsupported";
+
+export interface IntegrationSignals {
+	traces: SignalCapability;
+	metrics: SignalCapability;
+	logs: SignalCapability;
+}
+
+export interface MappingSuggestion {
+	sourceAttribute: string;
+	targetField: string;
+	required: boolean;
+	note?: string;
+}
+
+export interface IntegrationProfile {
+	id: string;
+	version: string;
+	name: string;
+	description: string;
+	docsUrl?: string;
+	signals: IntegrationSignals;
+	setupSteps: string[];
+	mappingSuggestions: MappingSuggestion[];
+	limitations: string[];
+}
+
+export interface IntegrationProfilesResponse {
+	profiles: IntegrationProfile[];
+}
