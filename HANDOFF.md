@@ -3,20 +3,20 @@
 ## 1. Current Context
 
 - **Milestone:** Phase 1 complete; Phase 2 in progress.
-- **Active branch:** `feat/metrics/time-window-buckets` (from `origin/main`).
-- **Current task:** Phase 2 slice 1b.2 trend buckets/series.
-- **Status:** Implementation + validation complete; pending review/commit approval.
+- **Active branch:** `main` (synced with `origin/main`, `11ac656`).
+- **Current task:** None in progress; docs synced after PR #25 merge.
+- **Status:** Clean baseline ready for next Phase 2 slice.
 
 ## 2. Completed Work
 
 - Merged PR #20–#24 through slice 1b.1 (metrics aggregates, cost estimate, time window) on `main`.
-- Slice 1b.2 (this branch): `GET /v1/runs/metrics` returns daily UTC `buckets` (runs/errors/tokens/estimatedCost) over the selected window; console shows trend table and estimated total cost/unpriced-model note. Native Date/SQL only.
+- Merged PR #25 (`feat/metrics/time-window-buckets`, `b68aac3`, slice 1b.2): `GET /v1/runs/metrics` returns daily UTC `buckets` (runs/errors/tokens/estimatedCost) over the selected window; console shows trend table and estimated total cost/unpriced-model note. Native Date/SQL only.
 
 ## 3. Remaining Work
 
 ### Required next steps
 
-- Review/commit slice 1b.2, then start slice 2 (Integrations/Data Sources management) as small sub-slices.
+- Start slice 2 (Integrations/Data Sources management) as small reviewable sub-slices.
 
 ### Outstanding design work
 
@@ -31,21 +31,15 @@
 
 ## 5. Validation Status
 
-- `pnpm server:typecheck`: passed.
-- `pnpm lint:server`: passed.
-- `pnpm server:test`: passed (10 files / 55 tests).
-- `pnpm test --run`: passed (11 files / 60 tests).
-- `pnpm build`: passed.
-- `pnpm lint` / `pnpm lint:css`: passed.
+- Last recorded validation (PR #25 branch): `pnpm server:typecheck`, `pnpm lint:server`, `pnpm server:test` (10 files / 55 tests), `pnpm test --run` (11 files / 60 tests), `pnpm build`, `pnpm lint`, `pnpm lint:css` passed.
+- No local validation rerun in this docs-only sync.
 
 ## 6. Git Status
 
-- **Branch:** `feat/metrics/time-window-buckets`.
-- **Changed:** store bucket aggregation, metrics types/response, console trend table + cost card, metrics test, docs/memory/handoff/roadmap/server README.
+- **Branch:** `main` (or docs sync branch when this file is committed).
+- **Uncommitted changes:** none expected before this docs sync.
 - **Stash:** none.
 
 ## 7. Recommended Next Action
 
-Review and, if approved, commit with:
-
-`feat(metrics): add daily trend buckets to run metrics`
+Propose slice 2 (Integrations/Data Sources management) scope and split it into small approved sub-slices.
