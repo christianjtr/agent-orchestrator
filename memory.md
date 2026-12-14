@@ -181,6 +181,7 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - `GET /v1/runs/metrics` accepts optional `from`/`to` ISO-8601 params; store filters by `receivedAt` (Decision 0005). Response echoes `window`.
 - Console adds 24h/7d/30d/All presets and window label; no date library (native `Date`).
 - Added tests for window filter and invalid windows.
+- Merged as PR #23 (`fe1bdb5`).
 
 ## Known constraints and open questions
 
@@ -189,9 +190,9 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - SQLite is single-writer and local; it is not shared across instances. PostgreSQL and queueing remain deferred until load justifies them.
 - Counters are in memory and reset on restart; spans persist.
 - gRPC and HTTP have no TLS configuration and bind `127.0.0.1` by default; production transport security is still open.
-- The console refreshes on demand; it has no polling, live-update transport, trend/time-window views, or workflow graph.
+- The console refreshes on demand; it has no polling, live-update transport, or workflow graph. Metrics support time-window presets but no trend buckets/series yet.
 - `GET /v1/traces`, `GET /v1/runs/metrics`, and `GET /v1/integrations/profiles` are unauthenticated unless `AO_QUERY_TOKEN` is set; the server binds `127.0.0.1` by default and the console does not embed tokens.
-- Cost is estimated only from user-provided pricing (`config/pricing.json` / `AO_PRICING_PATH`); missing pricing or unpriced models yield `null` cost (Decision 0004). No trend/time-window metrics yet.
+- Cost is estimated only from user-provided pricing (`config/pricing.json` / `AO_PRICING_PATH`); missing pricing or unpriced models yield `null` cost (Decision 0004). Time-window filter exists (Decision 0005); trend buckets/series not yet implemented.
 - Decide deployment/tenant scale, credential lookup/revocation, and when to introduce durable queueing or PostgreSQL; retention is user-configured (ADR 0003).
 - Verify instrumentation end to end per runtime and language, especially Claude Agent SDK, OpenAI Agents SDK, and LangGraph JS.
 - Keep raw prompt and tool content off by default; span attributes are stored as received, so avoid exporting sensitive content. Implement redaction and the user-configured retention defaults before production ingestion.
