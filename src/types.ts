@@ -118,10 +118,16 @@ export interface MetricsWindow {
 	to: string | null;
 }
 
+export interface MetricsBucket extends RunMetrics {
+	bucketStart: string;
+	estimatedCost: number | null;
+}
+
 export interface MetricsSummary {
 	window: MetricsWindow;
 	totals: RunMetrics & CostSummary;
 	agents: RunGroupMetricsWithCost[];
 	models: RunGroupMetricsWithCost[];
 	tools: ToolGroupMetrics[];
+	buckets: MetricsBucket[];
 }
