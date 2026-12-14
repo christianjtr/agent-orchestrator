@@ -3,6 +3,7 @@ import type { NormalizedRun, NormalizedSpan } from "../domain.ts";
 import { type DatabaseHandle, openDatabase } from "./db.ts";
 import { projectTelemetry } from "./projections.ts";
 import { type NewRunRow, type RunRow, runs as runsTable, type SpanRow, spans as spansTable, type ToolCallRow, toolCalls as toolCallsTable } from "./schema.ts";
+import type { PricingConfig } from "../pricing/pricing.ts";
 
 export interface TraceSummary {
 	traceId: string;
@@ -38,10 +39,24 @@ export interface ToolGroupMetrics {
 	errors: number;
 }
 
+export interface CostSummary {
+	estimatedInputCost: number | null;
+	estimatedOutputCost: number | null;
+	estimatedTotalCost: number | null;
+	currency: string | null;
+	pricingVersion: number | null;
+	/** Models seen in runs that have no configured price. */
+	unpricedModels: string[];
+}
+
+export interface RunGroupMetricsWithCost extends RunGroupMetrics {
+	estimatedCost: number | null;
+}
+
 export interface MetricsSummary {
-	totals: RunMetrics;
-	agents: RunGroupMetrics[];
-	models: RunGroupMetrics[];
+	totals: RunMetrics & CostSummary;
+	agents: RunGroupMetricsWithCost[];
+	models: RunGroupMetricsWithCost[];
 	tools: ToolGroupMetrics[];
 }
 
@@ -194,7 +209,7 @@ export class TraceStore {
 	}
 
 	/** Run and tool-call aggregates over retained rows. Errors are OTLP status code 2. */
-	metrics(): MetricsSummary {
+	metrics(pricing: PricingConfig | null = null): MetricsSummary {
 		const db = this.#store.db;
 		const runAggregates = {
 			runs: count(),
@@ -208,14 +223,27 @@ export class TraceStore {
 		};
 
 		const totals = db.select(runAggregates).from(runsTable).get();
-		const agents = db.select({ key: runsTable.agentName, ...runAggregates }).from(runsTable).groupBy(runsTable.agentName).all();
+		const agentRows = db
+			.select({ agentName: runsTable.agentName, model: runsTable.model, ...runAggregates })
+			.from(runsTable)
+			.groupBy(runsTable.agentName, runsTable.model)
+			.all();
 		const models = db.select({ key: runsTable.model, ...runAggregates }).from(runsTable).groupBy(runsTable.model).all();
 		const tools = db.select({ key: toolCallsTable.toolName, ...toolAggregates }).from(toolCallsTable).groupBy(toolCallsTable.toolName).all();
 
+		const modelMetrics = models
+			.map((row) => ({ key: row.key, ...toRunMetrics(row), ...estimateCost(row.key, row.inputTokens ?? 0, row.outputTokens ?? 0, pricing) }))
+			.sort(compareRunGroups);
+		const unpricedModels = pricing
+			? modelMetrics
+					.filter((row) => row.estimatedCost === null && (row.key !== null || row.inputTokens > 0 || row.outputTokens > 0))
+					.map((row) => row.key ?? "(unknown)")
+			: [];
+
 		return {
-			totals: toRunMetrics(totals),
-			agents: agents.map((row) => ({ key: row.key, ...toRunMetrics(row) })).sort(compareRunGroups),
-			models: models.map((row) => ({ key: row.key, ...toRunMetrics(row) })).sort(compareRunGroups),
+			totals: { ...toRunMetrics(totals), ...sumCosts(modelMetrics, pricing, unpricedModels) },
+			agents: rollupAgentCosts(agentRows, pricing),
+			models: modelMetrics,
 			tools: tools
 				.map((row) => ({ key: row.key, calls: row.calls, errors: row.errors ?? 0 }))
 				.sort((a, b) => b.calls - a.calls || compareKeys(a.key, b.key)),
@@ -271,6 +299,90 @@ function compareKeys(a: string | null, b: string | null): number {
 		return -1;
 	}
 	return a.localeCompare(b);
+}
+
+function estimateCost(
+	model: string | null,
+	inputTokens: number,
+	outputTokens: number,
+	pricing: PricingConfig | null,
+): { estimatedCost: number | null } {
+	if (!pricing || model === null) {
+		return { estimatedCost: null };
+	}
+	const price = pricing.models[model];
+	if (!price) {
+		return { estimatedCost: null };
+	}
+	const cost = (inputTokens / 1_000_000) * price.inputPer1MTokens + (outputTokens / 1_000_000) * price.outputPer1MTokens;
+	return { estimatedCost: roundCost(cost) };
+}
+
+function roundCost(value: number): number {
+	return Math.round(value * 1_000_000) / 1_000_000;
+}
+
+function sumCosts(rows: Array<{ estimatedCost: number | null }>, pricing: PricingConfig | null, unpricedModels: string[]): CostSummary {
+	if (!pricing) {
+		return { estimatedInputCost: null, estimatedOutputCost: null, estimatedTotalCost: null, currency: null, pricingVersion: null, unpricedModels: [] };
+	}
+	// Totals are derived from per-model rows so a missing model price keeps the total null-safe.
+	let total: number | null = 0;
+	for (const row of rows) {
+		if (row.estimatedCost === null) {
+			// Only unknown-priced rows with actual usage make totals unknowable; handled via unpricedModels length.
+			continue;
+		}
+		total = (total ?? 0) + row.estimatedCost;
+	}
+	if (unpricedModels.length > 0) {
+		total = null;
+	}
+	return {
+		estimatedInputCost: null,
+		estimatedOutputCost: null,
+		estimatedTotalCost: total === null ? null : roundCost(total),
+		currency: pricing.currency,
+		pricingVersion: pricing.version,
+		unpricedModels,
+	};
+}
+
+function rollupAgentCosts(
+	rows: Array<{ agentName: string | null; model: string | null; runs: number; errors: number | null; inputTokens: number | null; outputTokens: number | null }>,
+	pricing: PricingConfig | null,
+): RunGroupMetricsWithCost[] {
+	const groups = new Map<string | null, RunGroupMetricsWithCost & { hasUnpricedUsage: boolean }>();
+	for (const row of rows) {
+		const key = row.agentName;
+		const current = groups.get(key) ?? { key, runs: 0, errors: 0, inputTokens: 0, outputTokens: 0, estimatedCost: pricing ? 0 : null, hasUnpricedUsage: false };
+		current.runs += row.runs;
+		current.errors += row.errors ?? 0;
+		current.inputTokens += row.inputTokens ?? 0;
+		current.outputTokens += row.outputTokens ?? 0;
+		const { estimatedCost } = estimateCost(row.model, row.inputTokens ?? 0, row.outputTokens ?? 0, pricing);
+		if (pricing) {
+			const hasUsage = (row.inputTokens ?? 0) > 0 || (row.outputTokens ?? 0) > 0;
+			const missingPrice = estimatedCost === null && (row.model === null ? hasUsage : true);
+			if (missingPrice) {
+				current.hasUnpricedUsage = true;
+				current.estimatedCost = null;
+			} else if (!current.hasUnpricedUsage) {
+				current.estimatedCost = (current.estimatedCost ?? 0) + (estimatedCost ?? 0);
+			}
+		}
+		groups.set(key, current);
+	}
+	return [...groups.values()]
+		.map((row) => ({
+			key: row.key,
+			runs: row.runs,
+			errors: row.errors,
+			inputTokens: row.inputTokens,
+			outputTokens: row.outputTokens,
+			estimatedCost: row.hasUnpricedUsage || row.estimatedCost === null ? null : roundCost(row.estimatedCost),
+		}))
+		.sort(compareRunGroups);
 }
 
 function toPushRunRow(run: NormalizedRun): NewRunRow {
