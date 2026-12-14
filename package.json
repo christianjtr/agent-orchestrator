@@ -4,7 +4,7 @@
 	"version": "1.0.0",
 	"type": "module",
 	"author": "Christian José Torrealba Rondón",
-	"description": "Observability console for multi-agent telemetry (Phase 1)",
+	"description": "Observability console for multi-agent telemetry",
 	"scripts": {
 		"dev": "vite",
 		"build": "vue-tsc -b && vite build",
@@ -19,7 +19,7 @@
 		"server:start": "node server/src/index.ts",
 		"server:mock": "node server/src/dev/mock.ts",
 		"server:seed": "node server/src/dev/seed.ts",
-		"db:generate": "drizzle-kit generate",
+		"db:generate": "drizzle-kit generate --config server/drizzle.config.ts",
 		"server:test": "vitest run server",
 		"server:typecheck": "tsc --noEmit -p server/tsconfig.json",
 		"lint:server": "biome lint ./server"

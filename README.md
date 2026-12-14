@@ -2,7 +2,7 @@
 
 A provider-agnostic observability console for multi-agent systems. It ingests OpenTelemetry/OTLP telemetry from user-owned runtimes and presents traces; it does not execute or orchestrate agents.
 
-Phase 1 is an authenticated OTLP receiver over HTTP (JSON and protobuf) and gRPC (protobuf), a durable SQLite store through Drizzle, a query API, a deterministic mock, and a minimal Vue console with a span tree. Phase 2 is in progress: durable storage, `gen_ai.*` run/tool projections, and the normalized run-push contract are implemented (ADR 0003, `docs/architecture/run-push-contract.md`); user-owned integration profiles are planned (Decision 0002). See `docs/architecture/overview.md`, the ADRs in `docs/adr/`, and the product decisions in `docs/decisions/`.
+Phase 1 is complete: authenticated OTLP receiver over HTTP (JSON and protobuf) and gRPC (protobuf), a deterministic mock, and a Vue console. Phase 2 is in progress: durable SQLite storage through Drizzle, `gen_ai.*` run/tool projections, the normalized run-push contract, versioned integration profiles, and run metrics are implemented (ADR 0003, ADR 0006, Decision 0002, Decision 0003). See `docs/architecture/overview.md`, the ADRs in `docs/adr/`, and the product decisions in `docs/decisions/`.
 
 ## Requirements
 
@@ -44,15 +44,16 @@ Configuration is documented in `server/README.md`. The mock requires no provider
 | `pnpm server:dev` | Receiver in watch mode. |
 | `pnpm server:mock` | Send the deterministic OTLP payload. |
 | `pnpm server:seed` | Seed the SQLite database from the deterministic mock. |
-| `pnpm db:generate` | Generate a Drizzle migration after a schema change. |
+| `pnpm db:generate` | Generate a Drizzle migration after a schema change (`server/drizzle.config.ts`). |
 | `pnpm server:test` | Server tests. |
 | `pnpm server:typecheck` | Type-check the server. |
 
 ## Structure
 
 ```text
-src/        Vue 3 console: trace list, span tree, span attributes
-server/     Fastify 5 OTLP/HTTP receiver, OTLP/gRPC receiver, SQLite store, query API, mock
+src/        Vue 3 console: traces, metrics, integration profiles
+server/     Fastify 5 OTLP/HTTP+gRPC receiver, SQLite/Drizzle store, query/metrics API, mock/seed
+config/     User-owned versioned data (integration profiles)
 docs/       Architecture, ADRs, product decisions, roadmap
 ```
 
@@ -61,7 +62,7 @@ docs/       Architecture, ADRs, product decisions, roadmap
 - OTLP/HTTP (JSON and protobuf) and OTLP/gRPC (protobuf); TLS is not configured.
 - SQLite storage through Drizzle (`AO_DB_PATH`, default `./data/ao.sqlite`) capped by `AO_MAX_SPANS`.
 - Retention is user-configured (`AO_RETENTION_DAYS`, default 7) and enforced at startup and hourly.
-- No Collector, live updates, or production deployment. User-owned integration profiles are planned (Decision 0002).
+- No Collector, live updates, or production deployment. Integration profiles and pricing are user-owned data; cost/trends are still planned.
 - Ingestion requires `AO_INGEST_TOKEN`; `GET /v1/traces` is unauthenticated unless `AO_QUERY_TOKEN` is set. The server binds `127.0.0.1` by default.
 
 The legacy demo is preserved at tag `v0.1.0-demo`.

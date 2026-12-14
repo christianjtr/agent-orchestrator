@@ -23,7 +23,7 @@ Seed the database from the same mock without starting the server:
 pnpm server:seed
 ```
 
-After changing `server/src/schema.ts`, generate a migration with `pnpm db:generate` and commit the generated SQL.
+After changing `server/src/storage/schema.ts`, generate a migration with `pnpm db:generate` (uses `server/drizzle.config.ts`) and commit the generated SQL.
 
 ## Structure
 

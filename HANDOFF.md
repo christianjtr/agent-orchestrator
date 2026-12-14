@@ -3,46 +3,31 @@
 ## 1. Current Context
 
 - **Milestone:** Phase 1 complete; Phase 2 in progress.
-- **Active branch:** `feat/metrics/run-metrics` (from `origin/main` `abf8341`).
-- **Current task:** Run metrics API and read-only dashboard.
-- **Status:** Implementation and full validation complete. Pending human review/commit approval.
+- **Active branch:** `chore/repo/organize-layout` (from `origin/main`).
+- **Current task:** Repo layout cleanup (config/docs placement and stale status docs).
+- **Status:** Changes ready for review; no commit/push.
 
 ## 2. Completed Work
 
-- Added `TraceStore.metrics()` in `server/src/storage/store.ts` using SQLite group-by aggregates over `runs` and `tool_calls`: totals, agents, models, and tools.
-- Added read-only `GET /v1/runs/metrics` with the query API auth posture (`AO_QUERY_TOKEN` when set).
-- Aggregate semantics (Decision 0003): errors are status code `"2"`; tokens sum only reported values; missing agent/model/tool values group under a null key; groups sort by volume then key with unknown last; cost is not calculated.
-- Added a Metrics tab to `src/App.vue` with summary cards and agent/model/tool tables; profile and trace views are unchanged.
-- Added 5 backend tests: empty response, mock aggregates, pushed-run error counting and ordering, null-key grouping, and auth.
-- Added `docs/decisions/0003-run-metrics-semantics.md` and its index entry; updated `server/README.md`, `docs/architecture/overview.md`, `docs/roadmap/roadmap.md`, `memory.md`, and `HANDOFF.md`.
+- Merged into `main` before this task: PR #19 metrics API/dashboard, PR #18 provider profiles, PR #17 integrations view, PR #16 profile catalog.
+- Moved DB config from root to server scope: `drizzle.config.ts` -> `server/drizzle.config.ts` (paths adjusted; `pnpm db:generate` uses `--config server/drizzle.config.ts`).
+- Updated docs/setup references: `README.md`, `server/README.md`, `package.json` description/script, `docs/architecture/overview.md` status.
+- WIP from approved slice 1a (estimated cost) is stashed on `feat/metrics/estimated-cost` as `wip: metrics estimated cost (1a)`.
 
 ## 3. Remaining Work
 
 ### Required next steps
 
-- Review and commit this branch.
-- Then choose the next Phase 2 slice: Data Sources management, cost estimation (needs user-provided pricing), or provider language splits/end-to-end verification.
+- Review/commit this cleanup.
+- Resume slice 1a on `feat/metrics/estimated-cost` (`git stash pop`) and complete review/commit flow.
 
 ### Outstanding design work
 
-- Cost estimation from user-provided pricing, explicitly labeled as an estimate.
-- Trend/time-window views and filters; current aggregates cover all retained rows.
-- Integrations/Data Sources management, profile assignment, and scoped credential lifecycle.
+- Cost estimation from user-provided pricing (slice 1a in progress, stashed) and trend/time-window views.
+- Integrations/Data Sources management, profile assignment, scoped credential lifecycle.
 - Generic OTLP setup and connectivity/valid-telemetry wizard.
 - Observed-attribute discovery and mapping preview.
-- PostgreSQL/queueing only if measured scale requires it (ADR 0003).
-- Retention UI guidance, live updates, deployment topology.
-
-### Known limitations
-
-- No cost, trends, time windows, filters, or drill-down from metrics to runs.
-- Token totals can be zero because no usage was reported; the UI labels them as reported values.
-- Missing agent/model/tool values are grouped as `(unknown)`, not inferred.
-- Metrics reflect retention and `AO_MAX_SPANS`; totals can shrink after pruning.
-- Tool metrics exist only for `execute_tool` spans; pushed runs do not create tool calls.
-- The console refresh is on demand; no polling or live updates.
-- No TLS, Collector, durable queue, or workflow graph.
-- Span attributes are stored as received; avoid exporting prompts, responses, or tool I/O.
+- End-to-end provider profile verification with real telemetry.
 
 ## 4. Blockers and Dependencies
 
@@ -51,26 +36,25 @@
 ## 5. Validation Status
 
 - `pnpm server:typecheck`: passed.
-- `pnpm lint:server`: passed (32 files).
-- `pnpm server:test`: passed, 9 files / 47 tests.
-- `pnpm test --run`: passed, 10 files / 52 tests.
+- `pnpm lint:server`: passed (33 files).
+- `pnpm server:test`: passed (9 files / 47 tests).
+- `pnpm test --run`: passed (10 files / 52 tests).
 - `pnpm build`: passed.
 - `pnpm lint` and `pnpm lint:css`: passed.
 - `pnpm install --frozen-lockfile`: passed.
-- Not run: manual browser smoke; covered by build/type checks and backend tests.
+- `pnpm db:generate`: passed (no schema changes).
 
 ## 6. Git Status
 
-- **Branch:** `feat/metrics/run-metrics` (tracking `origin/main`, `abf8341`).
-- **Created:** `server/src/transport/http/metrics.ts`, `server/test/metrics.test.ts`, `docs/decisions/0003-run-metrics-semantics.md`.
-- **Changed:** `server/src/storage/store.ts`, `server/src/app.ts`, `src/types.ts`, `src/api.ts`, `src/App.vue`, `server/README.md`, `docs/architecture/overview.md`, `docs/roadmap/roadmap.md`, `docs/decisions/README.md`, `memory.md`, `HANDOFF.md`.
-- **Deleted:** none.
+- **Branch:** `chore/repo/organize-layout` (tracking `origin/main`).
+- **Created:** `server/drizzle.config.ts`.
+- **Changed:** `README.md`, `docs/architecture/overview.md`, `package.json`, `server/README.md`, `HANDOFF.md`.
+- **Deleted:** `drizzle.config.ts`.
+- **Stash:** `stash@{0}` on `feat/metrics/estimated-cost` (`wip: metrics estimated cost (1a)`, includes untracked pricing files).
 - **Review:** pending; nothing staged or committed.
 
 ## 7. Recommended Next Action
 
 Review and, if approved, commit with:
 
-`feat(metrics): add run metrics API and dashboard`
-
-Then pick the next Phase 2 slice; Data Sources management is the largest remaining item.
+`chore(repo): organize server config and align docs`
