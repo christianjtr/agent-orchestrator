@@ -48,7 +48,7 @@ Integration profiles are user-editable JSON data in `config/integration-profiles
 - `POST /v1/traces` — OTLP/HTTP traces (`Authorization: Bearer <AO_INGEST_TOKEN>`). Accepts `application/json` and `application/x-protobuf`.
 - `POST /v1/runs` — normalized run push (`Authorization: Bearer <AO_INGEST_TOKEN>`). See [`docs/architecture/run-push-contract.md`](../docs/architecture/run-push-contract.md). Repeating a `runId` updates the run.
 - `GET /v1/traces` — stored traces grouped by trace ID, newest first (`?limit=`, default 100, max 500).
-- `GET /v1/runs/metrics` — run and tool-call aggregates over retained rows: totals, agents, models, and tools. Same auth as the query API.
+- `GET /v1/runs/metrics` — run and tool-call aggregates over retained rows: totals, agents, models, tools, and estimated cost when pricing is configured. Same auth as the query API.
 - `GET /v1/integrations/profiles` — versioned integration profile catalog from `config/integration-profiles.json`, read-only. Same auth as the query API.
 - `GET /health` — source binding and received/rejected/processed counters.
 - gRPC `opentelemetry.proto.collector.trace.v1.TraceService/Export` — OTLP/gRPC traces on `AO_HOST:AO_GRPC_PORT`. The token goes in the `authorization` metadata (`Bearer <AO_INGEST_TOKEN>`). Missing or wrong tokens return `UNAUTHENTICATED`; malformed protobuf returns `INVALID_ARGUMENT`; invalid spans are reported in `partialSuccess`.
@@ -60,7 +60,7 @@ The console reads `GET /v1/traces`, `GET /v1/runs/metrics`, and `GET /v1/integra
 - `spans` preserves the normalized OTLP record, source IDs, and attributes. Number-vs-string status/kind values survive the round trip.
 - `runs` holds two kinds. OTLP-derived runs come from spans whose `gen_ai.operation.name` is `invoke_agent` and record agent name, model, token usage, status, and timing when those attributes exist (`source = "span"`, `run_id` = span ID). Pushed runs come from `POST /v1/runs` (`source = "push"`); `span_id`, `parent_span_id`, and `operation_name` stay null.
 - `tool_calls` is projected from `execute_tool` spans and records `gen_ai.tool.name`, status, and timing.
-- `GET /v1/runs/metrics` aggregates `runs` and `tool_calls` over retained rows: volume, errors (status code `2`), and reported tokens. It groups missing agent/model/tool values under a null key and does not calculate cost (Decision 0003).
+- `GET /v1/runs/metrics` aggregates `runs` and `tool_calls` over retained rows: volume, errors (status code `2`), reported tokens, and estimated cost when user pricing is configured. It groups missing agent/model/tool values under a null key; unpriced/unknown-priced usage leaves cost `null` and is listed in `unpricedModels` (Decisions 0003, 0004).
 - `agent_identity` and `integrations` are reserved for product-owned identity records and user-owned integration profiles. They are not populated from telemetry.
 - Integration profiles live in `config/integration-profiles.json` as versioned guidance data; they are validated at startup and never executed as connector code. The catalog includes `generic-otlp`, `claude-agent-sdk`, `openai-agents-sdk`, and `langgraph`; provider capabilities stay conservative (`beta` or `unverified`) until tested end to end.
 - Prompts, responses, tool inputs, and tool outputs are not extracted into dedicated fields; span attributes are stored as received. Missing `gen_ai.*` fields stay null; nothing is inferred.
@@ -73,6 +73,7 @@ The console reads `GET /v1/traces`, `GET /v1/runs/metrics`, and `GET /v1/integra
 | `AO_INGEST_TOKEN` | required | Bearer token for ingestion. |
 | `AO_QUERY_TOKEN` | unset | When set, `GET /v1/traces`, `GET /v1/runs/metrics`, and `GET /v1/integrations/profiles` require this bearer token. Leave unset for the local console. |
 | `AO_INTEGRATION_PROFILES_PATH` | `config/integration-profiles.json` | Integration profile catalog file. Invalid JSON or schema stops startup. |
+| `AO_PRICING_PATH` | `config/pricing.json` | Optional user-owned model pricing (`version`, `currency`, per-model `inputPer1MTokens`/`outputPer1MTokens`). Missing default file means no pricing/cost estimates. |
 | `AO_WORKSPACE_ID` | `workspace-local` | Workspace bound server-side. |
 | `AO_PROJECT_ID` | `project-default` | Project bound server-side. |
 | `AO_DATA_SOURCE_ID` | `datasource-default` | Data source bound server-side. |
