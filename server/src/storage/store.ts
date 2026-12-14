@@ -1,4 +1,4 @@
-import { asc, count, lt, sql } from "drizzle-orm";
+import { and, asc, count, gte, lt, lte, sql, type SQL } from "drizzle-orm";
 import type { NormalizedRun, NormalizedSpan } from "../domain.ts";
 import { type DatabaseHandle, openDatabase } from "./db.ts";
 import { projectTelemetry } from "./projections.ts";
@@ -53,7 +53,13 @@ export interface RunGroupMetricsWithCost extends RunGroupMetrics {
 	estimatedCost: number | null;
 }
 
+export interface MetricsWindow {
+	from: string | null;
+	to: string | null;
+}
+
 export interface MetricsSummary {
+	window: MetricsWindow;
 	totals: RunMetrics & CostSummary;
 	agents: RunGroupMetricsWithCost[];
 	models: RunGroupMetricsWithCost[];
@@ -209,7 +215,7 @@ export class TraceStore {
 	}
 
 	/** Run and tool-call aggregates over retained rows. Errors are OTLP status code 2. */
-	metrics(pricing: PricingConfig | null = null): MetricsSummary {
+	metrics(pricing: PricingConfig | null = null, window: MetricsWindow = { from: null, to: null }): MetricsSummary {
 		const db = this.#store.db;
 		const runAggregates = {
 			runs: count(),
@@ -222,14 +228,23 @@ export class TraceStore {
 			errors: sql<number>`coalesce(sum(case when ${toolCallsTable.statusCode} = '2' then 1 else 0 end), 0)`,
 		};
 
-		const totals = db.select(runAggregates).from(runsTable).get();
+		const runWhere = receivedAtWindow(runsTable.receivedAt, window);
+		const toolWhere = receivedAtWindow(toolCallsTable.receivedAt, window);
+
+		const totals = db.select(runAggregates).from(runsTable).where(runWhere).get();
 		const agentRows = db
 			.select({ agentName: runsTable.agentName, model: runsTable.model, ...runAggregates })
 			.from(runsTable)
+			.where(runWhere)
 			.groupBy(runsTable.agentName, runsTable.model)
 			.all();
-		const models = db.select({ key: runsTable.model, ...runAggregates }).from(runsTable).groupBy(runsTable.model).all();
-		const tools = db.select({ key: toolCallsTable.toolName, ...toolAggregates }).from(toolCallsTable).groupBy(toolCallsTable.toolName).all();
+		const models = db.select({ key: runsTable.model, ...runAggregates }).from(runsTable).where(runWhere).groupBy(runsTable.model).all();
+		const tools = db
+			.select({ key: toolCallsTable.toolName, ...toolAggregates })
+			.from(toolCallsTable)
+			.where(toolWhere)
+			.groupBy(toolCallsTable.toolName)
+			.all();
 
 		const modelMetrics = models
 			.map((row) => ({ key: row.key, ...toRunMetrics(row), ...estimateCost(row.key, row.inputTokens ?? 0, row.outputTokens ?? 0, pricing) }))
@@ -241,6 +256,7 @@ export class TraceStore {
 			: [];
 
 		return {
+			window,
 			totals: { ...toRunMetrics(totals), ...sumCosts(modelMetrics, pricing, unpricedModels) },
 			agents: rollupAgentCosts(agentRows, pricing),
 			models: modelMetrics,
@@ -286,6 +302,17 @@ function toRunMetrics(row: { runs: number; errors: number | null; inputTokens: n
 
 function compareRunGroups(a: RunGroupMetrics, b: RunGroupMetrics): number {
 	return b.runs - a.runs || compareKeys(a.key, b.key);
+}
+
+function receivedAtWindow(column: typeof runsTable.receivedAt | typeof toolCallsTable.receivedAt, window: MetricsWindow): SQL | undefined {
+	const conditions: SQL[] = [];
+	if (window.from) {
+		conditions.push(gte(column, window.from));
+	}
+	if (window.to) {
+		conditions.push(lte(column, window.to));
+	}
+	return conditions.length > 0 ? and(...conditions) : undefined;
 }
 
 function compareKeys(a: string | null, b: string | null): number {

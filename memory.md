@@ -176,6 +176,12 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - `GET /v1/runs/metrics` returns cost fields; console types/helpers were added for cost display.
 - Merged as PR #21 (`75723a8`).
 
+### Phase 2 metrics time window (2026-12-14)
+
+- `GET /v1/runs/metrics` accepts optional `from`/`to` ISO-8601 params; store filters by `receivedAt` (Decision 0005). Response echoes `window`.
+- Console adds 24h/7d/30d/All presets and window label; no date library (native `Date`).
+- Added tests for window filter and invalid windows.
+
 ## Known constraints and open questions
 
 - No deployment container is defined; containerization is deferred. The `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), the normalized run-push contract, bearer auth, SQLite storage through Drizzle, a query API, a run metrics endpoint with optional estimated cost, and a read-only versioned integration-profile catalog. Trends/time windows, profile assignment, language splits, management UI, and end-to-end provider verification remain planned.
