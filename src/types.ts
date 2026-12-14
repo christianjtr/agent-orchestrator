@@ -113,7 +113,13 @@ export interface RunGroupMetricsWithCost extends RunGroupMetrics {
 	estimatedCost: number | null;
 }
 
+export interface MetricsWindow {
+	from: string | null;
+	to: string | null;
+}
+
 export interface MetricsSummary {
+	window: MetricsWindow;
 	totals: RunMetrics & CostSummary;
 	agents: RunGroupMetricsWithCost[];
 	models: RunGroupMetricsWithCost[];

@@ -53,9 +53,9 @@ async function pushRun(app: FastifyInstance, run: Record<string, unknown>): Prom
 	expect(response.statusCode).toBe(StatusCodes.OK);
 }
 
-function metrics(app: FastifyInstance, token?: string): Promise<MetricsSummary> {
+function metrics(app: FastifyInstance, token?: string, query = ""): Promise<MetricsSummary> {
 	return app
-		.inject({ method: "GET", url: "/v1/runs/metrics", headers: token ? { authorization: `Bearer ${token}` } : {} })
+		.inject({ method: "GET", url: `/v1/runs/metrics${query}`, headers: token ? { authorization: `Bearer ${token}` } : {} })
 		.then((response) => {
 			expect(response.statusCode).toBe(StatusCodes.OK);
 			return response.json() as MetricsSummary;
@@ -71,7 +71,8 @@ describe("GET /v1/runs/metrics", () => {
 	it("returns zeroed metrics before ingestion", async () => {
 		const body = await metrics(makeServer());
 
-		expect(body).toEqual({
+			expect(body).toEqual({
+			window: { from: null, to: null },
 			totals: {
 				runs: 0,
 				errors: 0,
@@ -161,5 +162,34 @@ describe("GET /v1/runs/metrics", () => {
 			{ key: "planner", runs: 2, errors: 0, inputTokens: 130, outputTokens: 37, estimatedCost: null },
 			{ key: "researcher", runs: 1, errors: 0, inputTokens: 64, outputTokens: 16, estimatedCost: 0.000096 },
 		]);
+	});
+
+	it("filters metrics by receivedAt window and echoes the normalized window", async () => {
+		const app = makeServer();
+		await ingest(app);
+
+		const from = "2000-01-01T00:00:00.000Z";
+		const to = "2099-01-01T00:00:00.000Z";
+		const inside = await metrics(app, undefined, `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+		expect(inside.window).toEqual({ from, to });
+		expect(inside.totals.runs).toBe(2);
+
+		const before = await metrics(app, undefined, "?to=2000-01-01T00:00:00.000Z");
+		expect(before.window).toEqual({ from: null, to: "2000-01-01T00:00:00.000Z" });
+		expect(before.totals.runs).toBe(0);
+		expect(before.tools).toEqual([]);
+
+		const after = await metrics(app, undefined, "?from=2099-01-01T00:00:00.000Z");
+		expect(after.totals.runs).toBe(0);
+	});
+
+	it("rejects invalid metric windows", async () => {
+		const app = makeServer();
+
+		const badDate = await app.inject({ method: "GET", url: "/v1/runs/metrics?from=nope" });
+		expect(badDate.statusCode).toBe(StatusCodes.BAD_REQUEST);
+
+		const badRange = await app.inject({ method: "GET", url: "/v1/runs/metrics?from=2099-01-01T00:00:00.000Z&to=2000-01-01T00:00:00.000Z" });
+		expect(badRange.statusCode).toBe(StatusCodes.BAD_REQUEST);
 	});
 });

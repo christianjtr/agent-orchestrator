@@ -44,7 +44,8 @@ Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace inge
 - [x] Show profile capabilities, setup steps, mapping suggestions, and limitations in a read-only console view.
 - [x] Add a metrics query API and read-only dashboard over runs: agents, models, tools, reported tokens, and errors.
 - [x] Add cost estimation from user-provided pricing (Decision 0004); expose clearly in the Metrics UI.
-- [ ] Add trend/time-window views and filters.
+- [x] Add time-window filter (`from`/`to`) and console presets for metrics (Decision 0005).
+- [ ] Add trend buckets/series over the selected window (slice 1b.2).
 - [ ] Add Integrations/Data Sources management and scoped credential lifecycle.
 - [ ] Add Generic OTLP setup and a connectivity/valid-telemetry wizard.
 - [x] Add provider profiles for Claude Agent SDK, OpenAI Agents SDK, and LangGraph using the catalog format, with explicitly conservative capabilities.
@@ -76,7 +77,7 @@ Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace inge
 ## Not yet decided
 
 - PostgreSQL and durable queueing for hosted or multi-workspace scale; SQLite is the prototype choice (ADR 0003).
-- Trend/time-window metrics and cost UI polish; base aggregates/cost semantics are defined in Decisions 0003 and 0004. The integration-profile catalog format is decided in ADR 0006, while untested provider runtimes and language-specific profile content remain open.
+- Trend buckets and cost UI polish; base aggregates/cost/window semantics are defined in Decisions 0003–0005. The integration-profile catalog format is decided in ADR 0006, while untested provider runtimes and language-specific profile content remain open.
 - Multi-workspace/project provisioning and isolation beyond the Phase 1 single-workspace posture.
 - Live-update transport from backend to the console.
 - Reprocessing behavior after a mapping changes.

@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { fetchIntegrationProfiles, fetchRunMetrics, fetchTraces } from "./api";
 import { buildSpanTree, flattenSpanTree, formatAttributeValue, formatDuration, formatTimestamp, isErrorStatus } from "./tree";
 import type { IntegrationProfile, MetricsSummary, SignalCapability, StoredSpan, TracesResponse } from "./types";
+import type { MetricsWindowParams } from "./api";
 
 const SIGNALS = ["traces", "metrics", "logs"] as const;
 const CAPABILITY_CLASS: Record<SignalCapability, string> = {
@@ -12,7 +13,16 @@ const CAPABILITY_CLASS: Record<SignalCapability, string> = {
 	unsupported: "bg-rose-100 text-rose-700",
 };
 
+type WindowPreset = "24h" | "7d" | "30d" | "all";
+const WINDOW_PRESETS: Array<{ id: WindowPreset; label: string; hours: number | null }> = [
+	{ id: "24h", label: "24h", hours: 24 },
+	{ id: "7d", label: "7d", hours: 24 * 7 },
+	{ id: "30d", label: "30d", hours: 24 * 30 },
+	{ id: "all", label: "All", hours: null },
+];
+
 const activeView = ref<"traces" | "metrics" | "integrations">("traces");
+const windowPreset = ref<WindowPreset>("all");
 const traces = ref<TracesResponse["traces"]>([]);
 const counters = ref<TracesResponse["counters"] | null>(null);
 const profiles = ref<IntegrationProfile[]>([]);
@@ -31,11 +41,35 @@ function formatNumber(value: number): string {
 	return value.toLocaleString();
 }
 
-function formatCost(value: number | null, currency: string | null): string {
-	if (value === null || currency === null) {
-		return "—";
+
+function metricsWindow(): MetricsWindowParams {
+	const preset = WINDOW_PRESETS.find((entry) => entry.id === windowPreset.value);
+	if (!preset || preset.hours === null) {
+		return {};
 	}
-	return new Intl.NumberFormat(undefined, { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(value);
+	const to = new Date();
+	const from = new Date(to.getTime() - preset.hours * 60 * 60 * 1000);
+	return { from: from.toISOString(), to: to.toISOString() };
+}
+
+function windowLabel(): string {
+	if (!metrics.value) {
+		return "";
+	}
+	const { from, to } = metrics.value.window;
+	if (!from && !to) {
+		return "All retained data";
+	}
+	const fmt = (value: string): string => new Date(value).toLocaleString();
+	if (from && to) {
+		return `${fmt(from)} → ${fmt(to)}`;
+	}
+	return from ? `From ${fmt(from)}` : `Until ${fmt(to as string)}`;
+}
+
+async function setWindowPreset(preset: WindowPreset): Promise<void> {
+	windowPreset.value = preset;
+	await refresh();
 }
 
 function formatErrorRate(runs: number, errors: number): string {
@@ -46,7 +80,7 @@ async function refresh(): Promise<void> {
 	loading.value = true;
 	error.value = null;
 	try {
-		const [traceResponse, profileResponse, metricsResponse] = await Promise.all([fetchTraces(), fetchIntegrationProfiles(), fetchRunMetrics()]);
+		const [traceResponse, profileResponse, metricsResponse] = await Promise.all([fetchTraces(), fetchIntegrationProfiles(), fetchRunMetrics(metricsWindow())]);
 		traces.value = traceResponse.traces;
 		counters.value = traceResponse.counters;
 		profiles.value = profileResponse.profiles;
@@ -193,8 +227,25 @@ onMounted(refresh);
 			<p v-if="error" class="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ error }}</p>
 			<p v-if="!metrics && !error" class="text-sm text-slate-500">Loading metrics…</p>
 			<template v-else-if="metrics">
+				<div class="mb-4 flex flex-wrap items-center gap-3">
+					<div class="flex gap-1 rounded bg-slate-100 p-1 text-sm" aria-label="Metrics time window">
+						<button
+							v-for="preset in WINDOW_PRESETS"
+							:key="preset.id"
+							type="button"
+							class="rounded px-3 py-1.5 font-medium"
+							:class="windowPreset === preset.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'"
+							:aria-pressed="windowPreset === preset.id"
+							@click="setWindowPreset(preset.id)"
+						>
+							{{ preset.label }}
+						</button>
+					</div>
+					<p class="text-xs text-slate-500">{{ windowLabel() }}</p>
+				</div>
+
 				<p v-if="metrics.totals.runs === 0" class="rounded border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">
-					No runs yet. Send the deterministic mock with <code class="font-mono">pnpm server:mock</code>.
+					No runs in this window. Send the deterministic mock with <code class="font-mono">pnpm server:mock</code> or pick a wider window.
 				</p>
 
 				<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
