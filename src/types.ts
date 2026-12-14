@@ -100,9 +100,22 @@ export interface ToolGroupMetrics {
 	errors: number;
 }
 
+export interface CostSummary {
+	estimatedInputCost: number | null;
+	estimatedOutputCost: number | null;
+	estimatedTotalCost: number | null;
+	currency: string | null;
+	pricingVersion: number | null;
+	unpricedModels: string[];
+}
+
+export interface RunGroupMetricsWithCost extends RunGroupMetrics {
+	estimatedCost: number | null;
+}
+
 export interface MetricsSummary {
-	totals: RunMetrics;
-	agents: RunGroupMetrics[];
-	models: RunGroupMetrics[];
+	totals: RunMetrics & CostSummary;
+	agents: RunGroupMetricsWithCost[];
+	models: RunGroupMetricsWithCost[];
 	tools: ToolGroupMetrics[];
 }

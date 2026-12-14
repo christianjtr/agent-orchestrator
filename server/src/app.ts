@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import type { ServerConfig } from "./config.ts";
 import type { TelemetrySource } from "./domain.ts";
 import type { IntegrationProfile } from "./integrations/profiles.ts";
+import type { PricingConfig } from "./pricing/pricing.ts";
 import { TraceStore } from "./storage/store.ts";
 import type { HttpContext } from "./transport/http/context.ts";
 import { registerHealthRoute } from "./transport/http/health.ts";
@@ -17,7 +18,7 @@ declare module "fastify" {
 }
 
 /** Builds the Fastify app: source binding, store lifecycle, body parsers, and route registration. */
-export function buildServer(config: ServerConfig, profiles: IntegrationProfile[] = []): FastifyInstance {
+export function buildServer(config: ServerConfig, profiles: IntegrationProfile[] = [], pricing: PricingConfig | null = null): FastifyInstance {
 	const store = new TraceStore({ dbPath: config.dbPath, maxSpans: config.maxSpans, retentionDays: config.retentionDays });
 	const source: TelemetrySource = {
 		workspaceId: config.workspaceId,
@@ -31,7 +32,7 @@ export function buildServer(config: ServerConfig, profiles: IntegrationProfile[]
 		done(null, body);
 	});
 
-	const context: HttpContext = { config, store, source, profiles };
+	const context: HttpContext = { config, store, source, profiles, pricing };
 	registerHealthRoute(app, context);
 	registerTraceRoutes(app, context);
 	registerRunRoutes(app, context);

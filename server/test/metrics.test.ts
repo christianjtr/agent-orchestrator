@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.ts";
 import type { ServerConfig } from "../src/config.ts";
 import { buildTracePayload } from "../src/dev/mock.ts";
+import type { PricingConfig } from "../src/pricing/pricing.ts";
 import type { MetricsSummary } from "../src/storage/store.ts";
 
 const config: ServerConfig = {
@@ -27,8 +28,8 @@ afterEach(async () => {
 	server = undefined;
 });
 
-function makeServer(overrides: Partial<ServerConfig> = {}): FastifyInstance {
-	server = buildServer({ ...config, ...overrides });
+function makeServer(overrides: Partial<ServerConfig> = {}, pricing: PricingConfig | null = null): FastifyInstance {
+	server = buildServer({ ...config, ...overrides }, [], pricing);
 	return server;
 }
 
@@ -71,7 +72,18 @@ describe("GET /v1/runs/metrics", () => {
 		const body = await metrics(makeServer());
 
 		expect(body).toEqual({
-			totals: { runs: 0, errors: 0, inputTokens: 0, outputTokens: 0 },
+			totals: {
+				runs: 0,
+				errors: 0,
+				inputTokens: 0,
+				outputTokens: 0,
+				estimatedInputCost: null,
+				estimatedOutputCost: null,
+				estimatedTotalCost: null,
+				currency: null,
+				pricingVersion: null,
+				unpricedModels: [],
+			},
 			agents: [],
 			models: [],
 			tools: [],
@@ -84,12 +96,12 @@ describe("GET /v1/runs/metrics", () => {
 
 		const body = await metrics(app);
 
-		expect(body.totals).toEqual({ runs: 2, errors: 0, inputTokens: 184, outputTokens: 48 });
+		expect(body.totals).toMatchObject({ runs: 2, errors: 0, inputTokens: 184, outputTokens: 48, estimatedTotalCost: null, currency: null });
 		expect(body.agents).toEqual([
-			{ key: "planner", runs: 1, errors: 0, inputTokens: 120, outputTokens: 32 },
-			{ key: "researcher", runs: 1, errors: 0, inputTokens: 64, outputTokens: 16 },
+			{ key: "planner", runs: 1, errors: 0, inputTokens: 120, outputTokens: 32, estimatedCost: null },
+			{ key: "researcher", runs: 1, errors: 0, inputTokens: 64, outputTokens: 16, estimatedCost: null },
 		]);
-		expect(body.models).toEqual([{ key: "mock-model", runs: 2, errors: 0, inputTokens: 184, outputTokens: 48 }]);
+		expect(body.models).toEqual([{ key: "mock-model", runs: 2, errors: 0, inputTokens: 184, outputTokens: 48, estimatedCost: null }]);
 		expect(body.tools).toEqual([{ key: "search", calls: 1, errors: 0 }]);
 	});
 
@@ -100,14 +112,14 @@ describe("GET /v1/runs/metrics", () => {
 
 		const body = await metrics(app);
 
-		expect(body.totals).toEqual({ runs: 3, errors: 1, inputTokens: 194, outputTokens: 53 });
+		expect(body.totals).toMatchObject({ runs: 3, errors: 1, inputTokens: 194, outputTokens: 53 });
 		expect(body.agents).toEqual([
-			{ key: "planner", runs: 2, errors: 1, inputTokens: 130, outputTokens: 37 },
-			{ key: "researcher", runs: 1, errors: 0, inputTokens: 64, outputTokens: 16 },
+			{ key: "planner", runs: 2, errors: 1, inputTokens: 130, outputTokens: 37, estimatedCost: null },
+			{ key: "researcher", runs: 1, errors: 0, inputTokens: 64, outputTokens: 16, estimatedCost: null },
 		]);
 		expect(body.models).toEqual([
-			{ key: "mock-model", runs: 2, errors: 0, inputTokens: 184, outputTokens: 48 },
-			{ key: "other-model", runs: 1, errors: 1, inputTokens: 10, outputTokens: 5 },
+			{ key: "mock-model", runs: 2, errors: 0, inputTokens: 184, outputTokens: 48, estimatedCost: null },
+			{ key: "other-model", runs: 1, errors: 1, inputTokens: 10, outputTokens: 5, estimatedCost: null },
 		]);
 	});
 
@@ -130,5 +142,24 @@ describe("GET /v1/runs/metrics", () => {
 
 		expect(unauthorized.statusCode).toBe(StatusCodes.UNAUTHORIZED);
 		expect(authorized.statusCode).toBe(StatusCodes.OK);
+	});
+
+	it("estimates cost from pricing config and leaves unpriced models unknown", async () => {
+		const pricing: PricingConfig = { version: 1, currency: "USD", models: { "mock-model": { inputPer1MTokens: 1, outputPer1MTokens: 2 } } };
+		const app = makeServer({}, pricing);
+		await ingest(app);
+		await pushRun(app, { ...baseRun, runId: "run-other", agentName: "planner", model: "other-model", inputTokens: 10, outputTokens: 5, statusCode: "0" });
+
+		const body = await metrics(app);
+
+		expect(body.totals).toMatchObject({ currency: "USD", pricingVersion: 1, estimatedTotalCost: null, unpricedModels: ["other-model"] });
+		expect(body.models).toEqual([
+			{ key: "mock-model", runs: 2, errors: 0, inputTokens: 184, outputTokens: 48, estimatedCost: 0.00028 },
+			{ key: "other-model", runs: 1, errors: 0, inputTokens: 10, outputTokens: 5, estimatedCost: null },
+		]);
+		expect(body.agents).toEqual([
+			{ key: "planner", runs: 2, errors: 0, inputTokens: 130, outputTokens: 37, estimatedCost: null },
+			{ key: "researcher", runs: 1, errors: 0, inputTokens: 64, outputTokens: 16, estimatedCost: 0.000096 },
+		]);
 	});
 });

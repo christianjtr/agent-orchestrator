@@ -1,10 +1,11 @@
 import { buildServer } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { loadIntegrationProfiles } from "./integrations/profiles.ts";
+import { loadPricingConfig } from "./pricing/pricing.ts";
 import { startGrpcServer } from "./transport/grpc.ts";
 
 const config = loadConfig();
-const app = buildServer(config, loadIntegrationProfiles());
+const app = buildServer(config, loadIntegrationProfiles(), loadPricingConfig());
 
 try {
 	const grpc = await startGrpcServer(config, app.traceStore);
