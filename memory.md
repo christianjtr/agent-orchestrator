@@ -183,6 +183,12 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - Added tests for window filter and invalid windows.
 - Merged as PR #23 (`fe1bdb5`).
 
+### Phase 2 metrics trend buckets (2026-12-14)
+
+- `GET /v1/runs/metrics` now includes daily UTC `buckets` (runs/errors/tokens/estimatedCost) over the selected window, ordered ascending.
+- Console shows a "Trend (daily, UTC)" table and exposes estimated total cost/unpriced-model notes.
+- Added bucket aggregation test; no new deps.
+
 ## Known constraints and open questions
 
 - No deployment container is defined; containerization is deferred. The `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), the normalized run-push contract, bearer auth, SQLite storage through Drizzle, a query API, a run metrics endpoint with optional estimated cost, and a read-only versioned integration-profile catalog. Trends/time windows, profile assignment, language splits, management UI, and end-to-end provider verification remain planned.

@@ -41,6 +41,17 @@ function formatNumber(value: number): string {
 	return value.toLocaleString();
 }
 
+function formatCost(value: number | null, currency: string | null): string {
+	if (value === null || currency === null) {
+		return "—";
+	}
+	return new Intl.NumberFormat(undefined, { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(value);
+}
+
+function formatBucketDay(value: string): string {
+	return new Date(value).toLocaleDateString(undefined, { timeZone: "UTC", year: "numeric", month: "short", day: "2-digit" });
+}
+
 
 function metricsWindow(): MetricsWindowParams {
 	const preset = WINDOW_PRESETS.find((entry) => entry.id === windowPreset.value);
@@ -248,7 +259,7 @@ onMounted(refresh);
 					No runs in this window. Send the deterministic mock with <code class="font-mono">pnpm server:mock</code> or pick a wider window.
 				</p>
 
-				<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+				<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
 					<article class="rounded border border-slate-200 bg-white p-4">
 						<h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Runs</h2>
 						<p class="mt-1 text-2xl font-semibold">{{ formatNumber(metrics.totals.runs) }}</p>
@@ -266,7 +277,15 @@ onMounted(refresh);
 						<h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Output tokens</h2>
 						<p class="mt-1 text-2xl font-semibold">{{ formatNumber(metrics.totals.outputTokens) }}</p>
 					</article>
+					<article class="rounded border border-slate-200 bg-white p-4">
+						<h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Estimated cost</h2>
+						<p class="mt-1 text-2xl font-semibold">{{ formatCost(metrics.totals.estimatedTotalCost, metrics.totals.currency) }}</p>
+						<p class="text-xs text-slate-500">Estimate from pricing config</p>
+					</article>
 				</div>
+				<p v-if="metrics.totals.unpricedModels.length > 0" class="mt-2 text-xs text-amber-700">
+					Unpriced models (cost shown as —): {{ metrics.totals.unpricedModels.join(", ") }}
+				</p>
 
 				<div class="mt-6 grid gap-4 xl:grid-cols-2">
 					<section class="rounded border border-slate-200 bg-white p-4">
@@ -347,8 +366,37 @@ onMounted(refresh);
 					</div>
 				</section>
 
+				<section class="mt-4 rounded border border-slate-200 bg-white p-4">
+					<h2 class="text-sm font-semibold">Trend (daily, UTC)</h2>
+					<p v-if="metrics.buckets.length === 0" class="mt-2 text-sm text-slate-500">No runs in this window.</p>
+					<div v-else class="mt-2 overflow-x-auto">
+						<table class="w-full text-left text-sm">
+							<thead class="text-xs uppercase tracking-wide text-slate-500">
+								<tr>
+									<th class="py-1 pr-4 font-medium">Day</th>
+									<th class="py-1 pr-4 text-right font-medium">Runs</th>
+									<th class="py-1 pr-4 text-right font-medium">Errors</th>
+									<th class="py-1 pr-4 text-right font-medium">Input</th>
+									<th class="py-1 pr-4 text-right font-medium">Output</th>
+									<th class="py-1 text-right font-medium">Est. cost</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr v-for="bucket in metrics.buckets" :key="bucket.bucketStart" class="border-t border-slate-100">
+									<td class="py-1 pr-4">{{ formatBucketDay(bucket.bucketStart) }}</td>
+									<td class="py-1 pr-4 text-right">{{ formatNumber(bucket.runs) }}</td>
+									<td class="py-1 pr-4 text-right">{{ formatNumber(bucket.errors) }}</td>
+									<td class="py-1 pr-4 text-right">{{ formatNumber(bucket.inputTokens) }}</td>
+									<td class="py-1 pr-4 text-right">{{ formatNumber(bucket.outputTokens) }}</td>
+									<td class="py-1 text-right">{{ formatCost(bucket.estimatedCost, metrics.totals.currency) }}</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</section>
+
 				<p class="mt-4 text-xs text-slate-500">
-					Token totals cover runs that reported usage. Cost is not calculated because no pricing metadata is stored.
+					Token totals cover runs that reported usage. Cost is an estimate from configured pricing; unpriced usage is shown as —.
 				</p>
 			</template>
 		</main>

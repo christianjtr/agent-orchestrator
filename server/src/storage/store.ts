@@ -58,12 +58,18 @@ export interface MetricsWindow {
 	to: string | null;
 }
 
+export interface MetricsBucket extends RunMetrics {
+	bucketStart: string;
+	estimatedCost: number | null;
+}
+
 export interface MetricsSummary {
 	window: MetricsWindow;
 	totals: RunMetrics & CostSummary;
 	agents: RunGroupMetricsWithCost[];
 	models: RunGroupMetricsWithCost[];
 	tools: ToolGroupMetrics[];
+	buckets: MetricsBucket[];
 }
 
 export interface TraceStoreOptions {
@@ -255,6 +261,14 @@ export class TraceStore {
 					.map((row) => row.key ?? "(unknown)")
 			: [];
 
+		const bucketStart = sql<string>`strftime('%Y-%m-%dT00:00:00.000Z', ${runsTable.receivedAt})`;
+		const bucketRows = db
+			.select({ bucketStart, model: runsTable.model, ...runAggregates })
+			.from(runsTable)
+			.where(runWhere)
+			.groupBy(bucketStart, runsTable.model)
+			.all();
+
 		return {
 			window,
 			totals: { ...toRunMetrics(totals), ...sumCosts(modelMetrics, pricing, unpricedModels) },
@@ -263,6 +277,7 @@ export class TraceStore {
 			tools: tools
 				.map((row) => ({ key: row.key, calls: row.calls, errors: row.errors ?? 0 }))
 				.sort((a, b) => b.calls - a.calls || compareKeys(a.key, b.key)),
+			buckets: rollupBucketCosts(bucketRows, pricing),
 		};
 	}
 
@@ -373,6 +388,42 @@ function sumCosts(rows: Array<{ estimatedCost: number | null }>, pricing: Pricin
 		pricingVersion: pricing.version,
 		unpricedModels,
 	};
+}
+
+function rollupBucketCosts(
+	rows: Array<{ bucketStart: string; model: string | null; runs: number; errors: number | null; inputTokens: number | null; outputTokens: number | null }>,
+	pricing: PricingConfig | null,
+): MetricsBucket[] {
+	const groups = new Map<string, MetricsBucket & { hasUnpricedUsage: boolean }>();
+	for (const row of rows) {
+		const current = groups.get(row.bucketStart) ?? { bucketStart: row.bucketStart, runs: 0, errors: 0, inputTokens: 0, outputTokens: 0, estimatedCost: pricing ? 0 : null, hasUnpricedUsage: false };
+		current.runs += row.runs;
+		current.errors += row.errors ?? 0;
+		current.inputTokens += row.inputTokens ?? 0;
+		current.outputTokens += row.outputTokens ?? 0;
+		const { estimatedCost } = estimateCost(row.model, row.inputTokens ?? 0, row.outputTokens ?? 0, pricing);
+		if (pricing) {
+			const hasUsage = (row.inputTokens ?? 0) > 0 || (row.outputTokens ?? 0) > 0;
+			const missingPrice = estimatedCost === null && (row.model === null ? hasUsage : true);
+			if (missingPrice) {
+				current.hasUnpricedUsage = true;
+				current.estimatedCost = null;
+			} else if (!current.hasUnpricedUsage) {
+				current.estimatedCost = (current.estimatedCost ?? 0) + (estimatedCost ?? 0);
+			}
+		}
+		groups.set(row.bucketStart, current);
+	}
+	return [...groups.values()]
+		.map((row) => ({
+			bucketStart: row.bucketStart,
+			runs: row.runs,
+			errors: row.errors,
+			inputTokens: row.inputTokens,
+			outputTokens: row.outputTokens,
+			estimatedCost: row.hasUnpricedUsage || row.estimatedCost === null ? null : roundCost(row.estimatedCost),
+		}))
+		.sort((a, b) => a.bucketStart.localeCompare(b.bucketStart));
 }
 
 function rollupAgentCosts(

@@ -48,7 +48,7 @@ Integration profiles are user-editable JSON data in `config/integration-profiles
 - `POST /v1/traces` — OTLP/HTTP traces (`Authorization: Bearer <AO_INGEST_TOKEN>`). Accepts `application/json` and `application/x-protobuf`.
 - `POST /v1/runs` — normalized run push (`Authorization: Bearer <AO_INGEST_TOKEN>`). See [`docs/architecture/run-push-contract.md`](../docs/architecture/run-push-contract.md). Repeating a `runId` updates the run.
 - `GET /v1/traces` — stored traces grouped by trace ID, newest first (`?limit=`, default 100, max 500).
-- `GET /v1/runs/metrics` — run and tool-call aggregates over retained rows: totals, agents, models, tools, and estimated cost when pricing is configured. Optional `from`/`to` ISO-8601 query params filter by `receivedAt`; response echoes `window`. Same auth as the query API.
+- `GET /v1/runs/metrics` — run and tool-call aggregates over retained rows: totals, agents, models, tools, estimated cost when pricing is configured, and daily UTC `buckets`. Optional `from`/`to` ISO-8601 query params filter by `receivedAt`; response echoes `window`. Same auth as the query API.
 - `GET /v1/integrations/profiles` — versioned integration profile catalog from `config/integration-profiles.json`, read-only. Same auth as the query API.
 - `GET /health` — source binding and received/rejected/processed counters.
 - gRPC `opentelemetry.proto.collector.trace.v1.TraceService/Export` — OTLP/gRPC traces on `AO_HOST:AO_GRPC_PORT`. The token goes in the `authorization` metadata (`Bearer <AO_INGEST_TOKEN>`). Missing or wrong tokens return `UNAUTHENTICATED`; malformed protobuf returns `INVALID_ARGUMENT`; invalid spans are reported in `partialSuccess`.
