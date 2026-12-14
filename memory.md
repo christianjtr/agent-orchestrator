@@ -188,17 +188,18 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - `GET /v1/runs/metrics` now includes daily UTC `buckets` (runs/errors/tokens/estimatedCost) over the selected window, ordered ascending.
 - Console shows a "Trend (daily, UTC)" table and exposes estimated total cost/unpriced-model notes.
 - Added bucket aggregation test; no new deps.
+- Merged as PR #25 (`b68aac3`).
 
 ## Known constraints and open questions
 
-- No deployment container is defined; containerization is deferred. The `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), the normalized run-push contract, bearer auth, SQLite storage through Drizzle, a query API, a run metrics endpoint with optional estimated cost, and a read-only versioned integration-profile catalog. Trends/time windows, profile assignment, language splits, management UI, and end-to-end provider verification remain planned.
+- No deployment container is defined; containerization is deferred. The `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), the normalized run-push contract, bearer auth, SQLite storage through Drizzle, a query API, a run metrics endpoint with optional estimated cost and daily buckets, and a read-only versioned integration-profile catalog. Profile assignment, language splits, management UI, and end-to-end provider verification remain planned.
 - Retention is user-configured (`AO_RETENTION_DAYS`, default 7) and enforced at startup and hourly; the product does not impose a fixed window (ADR 0003).
 - SQLite is single-writer and local; it is not shared across instances. PostgreSQL and queueing remain deferred until load justifies them.
 - Counters are in memory and reset on restart; spans persist.
 - gRPC and HTTP have no TLS configuration and bind `127.0.0.1` by default; production transport security is still open.
-- The console refreshes on demand; it has no polling, live-update transport, or workflow graph. Metrics support time-window presets but no trend buckets/series yet.
+- The console refreshes on demand; it has no polling, live-update transport, or workflow graph. Metrics support time-window presets and a daily UTC trend table (no charts/live series yet).
 - `GET /v1/traces`, `GET /v1/runs/metrics`, and `GET /v1/integrations/profiles` are unauthenticated unless `AO_QUERY_TOKEN` is set; the server binds `127.0.0.1` by default and the console does not embed tokens.
-- Cost is estimated only from user-provided pricing (`config/pricing.json` / `AO_PRICING_PATH`); missing pricing or unpriced models yield `null` cost (Decision 0004). Time-window filter exists (Decision 0005); trend buckets/series not yet implemented.
+- Cost is estimated only from user-provided pricing (`config/pricing.json` / `AO_PRICING_PATH`); missing pricing or unpriced models yield `null` cost (Decision 0004). Time-window filter and daily UTC buckets exist (Decision 0005).
 - Decide deployment/tenant scale, credential lookup/revocation, and when to introduce durable queueing or PostgreSQL; retention is user-configured (ADR 0003).
 - Verify instrumentation end to end per runtime and language, especially Claude Agent SDK, OpenAI Agents SDK, and LangGraph JS.
 - Keep raw prompt and tool content off by default; span attributes are stored as received, so avoid exporting sensitive content. Implement redaction and the user-configured retention defaults before production ingestion.
