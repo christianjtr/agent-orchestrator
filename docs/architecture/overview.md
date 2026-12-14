@@ -1,6 +1,6 @@
 # Architecture Overview
 
-**Status: Phase 1 complete; Phase 2 in progress.** A Node.js + TypeScript receiver (OTLP/HTTP and gRPC), durable SQLite storage through Drizzle, the normalized run-push contract, query API, health endpoint, deterministic mock, and a minimal Vue trace console exist. User-owned integration profiles are recorded in Decision 0002 but not implemented.
+**Status: Phase 1 complete; Phase 2 in progress.** A Node.js + TypeScript receiver (OTLP/HTTP and gRPC), durable SQLite storage through Drizzle, the normalized run-push contract, query API, health endpoint, deterministic mock, and a Vue console (traces, metrics, integrations) exist. User-owned integration profiles are implemented as versioned data (Decision 0002, ADR 0006).
 
 ## Product boundary
 
@@ -30,7 +30,7 @@ Deterministic mock runtime ─────────────────�
              Vue observability UI
 ```
 
-Phase 1 implements the receiver in `server/` with OTLP/HTTP JSON and protobuf, OTLP/gRPC protobuf, plus in-memory storage; both transports share the normalizer and store. The deterministic mock posts through HTTP, and the Vue console reads `GET /v1/traces` and renders a span tree. Phase 2 replaces the in-memory store with SQLite via Drizzle (ADR 0003), which is implemented with versioned migrations and ingestion-time `runs`/`tool_calls` projections. The normalized run-push contract ([run-push-contract.md](run-push-contract.md)) is implemented. User-owned integration profiles (Decision 0002) are implemented as versioned data, and run metrics are exposed through `GET /v1/runs/metrics` (Decision 0003). The Collector and live updates remain deferred.
+Phase 1 implemented the receiver in `server/` with OTLP/HTTP JSON and protobuf, OTLP/gRPC protobuf, and in-memory storage; both transports shared the normalizer and store. The deterministic mock posted through HTTP, and the Vue console read `GET /v1/traces` and rendered a span tree. Phase 2 replaces the in-memory store with SQLite via Drizzle (ADR 0003), with versioned migrations and ingestion-time `runs`/`tool_calls` projections. The normalized run-push contract ([run-push-contract.md](run-push-contract.md)), user-owned integration profiles (Decision 0002, ADR 0006), and run metrics (`GET /v1/runs/metrics`, Decision 0003) are implemented. The Collector and live updates remain deferred.
 
 ## Responsibilities
 
