@@ -30,7 +30,7 @@ Deterministic mock runtime ─────────────────�
              Vue observability UI
 ```
 
-Phase 1 implemented the receiver in `server/` with OTLP/HTTP JSON and protobuf, OTLP/gRPC protobuf, and in-memory storage; both transports shared the normalizer and store. The deterministic mock posted through HTTP, and the Vue console read `GET /v1/traces` and rendered a span tree. Phase 2 replaces the in-memory store with SQLite via Drizzle (ADR 0003), with versioned migrations and ingestion-time `runs`/`tool_calls` projections. The normalized run-push contract ([run-push-contract.md](run-push-contract.md)), user-owned integration profiles (Decision 0002, ADR 0006), and run metrics (`GET /v1/runs/metrics`, Decision 0003) are implemented. The Collector and live updates remain deferred.
+Phase 1 implemented the receiver in `server/` with OTLP/HTTP JSON and protobuf, OTLP/gRPC protobuf, and in-memory storage; both transports shared the normalizer and store. The deterministic mock posted through HTTP, and the Vue console read `GET /v1/traces` and rendered a span tree. Phase 2 replaces the in-memory store with SQLite via Drizzle (ADR 0003), with versioned migrations and ingestion-time `runs`/`tool_calls` projections. The normalized run-push contract ([run-push-contract.md](run-push-contract.md)), user-owned integration profiles (Decision 0002, ADR 0006), and run metrics with optional estimated cost (`GET /v1/runs/metrics`, Decisions 0003, 0004) are implemented. The Collector and live updates remain deferred.
 
 ## Responsibilities
 
@@ -56,7 +56,7 @@ Integration profiles are user-editable, versioned JSON data (`config/integration
 
 ### Frontend
 
-The Vue console provides trace exploration in Phase 1: a trace list plus a span tree with status, timing, and attributes. Phase 2 adds a read-only Integrations view listing profile capabilities, setup steps, and mapping suggestions, plus a run metrics view over agents, models, tools, errors, and reported tokens. Cost, trends, management of Integrations/Data Sources, agent overview, activity, execution interpretation, and agent presentation settings come later. Use a span tree when parent-child telemetry exists; only render a workflow graph when enough explicit topology is present. GSAP animations must be driven by real events/state and must not imply missing relationships.
+The Vue console provides trace exploration in Phase 1: a trace list plus a span tree with status, timing, and attributes. Phase 2 adds a read-only Integrations view listing profile capabilities, setup steps, and mapping suggestions, plus a run metrics view over agents, models, tools, errors, reported tokens, and estimated cost when pricing is configured. Trends, management of Integrations/Data Sources, agent overview, activity, execution interpretation, and agent presentation settings come later. Use a span tree when parent-child telemetry exists; only render a workflow graph when enough explicit topology is present. GSAP animations must be driven by real events/state and must not imply missing relationships.
 
 ## Canonical concepts
 
@@ -96,7 +96,7 @@ The legacy demo is frozen at tag `v0.1.0-demo`. Its `src/` is replaced wholesale
 - Collector topology and per-source authentication implementation (deferred past Phase 1).
 - PostgreSQL and durable queueing for hosted or multi-workspace scale; SQLite is the prototype choice (ADR 0003).
 - Refining the normalized span projection and the edge cases of run/tool extraction from `gen_ai.*` attributes beyond the initial `invoke_agent` and `execute_tool` mapping.
-- Metrics aggregate definitions (error rate, p95, cost estimation) and the integration-profile schema.
+- Trend/time-window metrics, cost UI polish, and the integration-profile schema evolution. Base cost semantics are defined in Decision 0004.
 - Mapping migration/reprocessing behavior after a mapping changes.
 - Multi-workspace/project provisioning and isolation beyond the Phase 1 single-workspace posture.
 - Live-update transport from backend to the Vue console.
