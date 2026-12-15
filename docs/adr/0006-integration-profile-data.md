@@ -33,4 +33,4 @@ Without a schema, each setup guide or UI would invent its own shape, and unverif
 - [ADR 0001 — OTLP ingestion architecture](0001-otlp-ingestion-architecture.md)
 - [ADR 0005 — Runtime validation with Zod and named HTTP status codes](0005-zod-validation.md)
 - [Architecture overview](../architecture/overview.md)
-- [Roadmap](../roadmap/roadmap.md)
+- [Roadmap](../roadmap/ROADMAP.md)

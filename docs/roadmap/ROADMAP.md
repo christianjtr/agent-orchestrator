@@ -47,6 +47,7 @@ Foundation decisions are accepted in ADR 0001 and ADR 0002: OTLP/HTTP trace inge
 - [x] Add time-window filter (`from`/`to`) and console presets for metrics (Decision 0005).
 - [x] Add daily UTC trend buckets/series over the selected window (slice 1b.2).
 - [x] Add provider field and provider usage aggregates in runs/metrics (reported from telemetry/run-push; never inferred) (slice B1).
+- [x] Show provider usage/top section in Metrics UI (slice B2).
 - [ ] Add Integrations/Data Sources management and scoped credential lifecycle.
 - [ ] Add Generic OTLP setup and a connectivity/valid-telemetry wizard.
 - [x] Add provider profiles for Claude Agent SDK, OpenAI Agents SDK, and LangGraph using the catalog format, with explicitly conservative capabilities.

@@ -38,4 +38,4 @@ For storage: in-memory for the spike, versus PostgreSQL or SQLite up front.
 - [ADR 0001 — OTLP ingestion architecture](0001-otlp-ingestion-architecture.md)
 - [Product scope and integration philosophy](../decisions/0001-product-scope.md)
 - [Architecture overview](../architecture/overview.md)
-- [Roadmap](../roadmap/roadmap.md)
+- [Roadmap](../roadmap/ROADMAP.md)
