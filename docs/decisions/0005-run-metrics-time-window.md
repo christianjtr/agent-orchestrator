@@ -22,4 +22,4 @@ Decision 0003 defined aggregates over all retained rows with no time window. Ope
 ## Related records
 
 - [Decision 0003 — Run metrics semantics](0003-run-metrics-semantics.md)
-- [Roadmap](../roadmap/roadmap.md)
+- [Roadmap](../roadmap/ROADMAP.md)

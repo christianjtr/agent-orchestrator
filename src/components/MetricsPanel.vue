@@ -69,7 +69,38 @@ const emit = defineEmits<{
 				Unpriced models (cost shown as —): {{ metrics.totals.unpricedModels.join(", ") }}
 			</p>
 
-			<div class="mt-6 grid gap-4 xl:grid-cols-2">
+			<section class="mt-6 rounded border border-slate-200 bg-white p-4">
+				<h2 class="text-sm font-semibold">Providers (top)</h2>
+				<p v-if="metrics.providers.length === 0" class="mt-2 text-sm text-slate-500">No providers reported.</p>
+				<div v-else class="mt-2 overflow-x-auto">
+					<table class="w-full text-left text-sm">
+						<thead class="text-xs uppercase tracking-wide text-slate-500">
+							<tr>
+								<th class="py-1 pr-4 font-medium">Provider</th>
+								<th class="py-1 pr-4 text-right font-medium">Runs</th>
+								<th class="py-1 pr-4 text-right font-medium">Error rate</th>
+								<th class="py-1 pr-4 text-right font-medium">Input</th>
+								<th class="py-1 pr-4 text-right font-medium">Output</th>
+								<th class="py-1 pr-4 text-right font-medium">Total tokens</th>
+								<th class="py-1 text-right font-medium">Est. cost</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr v-for="provider in metrics.providers" :key="provider.key ?? 'unknown-provider'" class="border-t border-slate-100">
+								<td class="py-1 pr-4">{{ provider.key ?? "(unknown)" }}</td>
+								<td class="py-1 pr-4 text-right">{{ formatNumber(provider.runs) }}</td>
+								<td class="py-1 pr-4 text-right">{{ formatErrorRate(provider.runs, provider.errors) }}</td>
+								<td class="py-1 pr-4 text-right">{{ formatNumber(provider.inputTokens) }}</td>
+								<td class="py-1 pr-4 text-right">{{ formatNumber(provider.outputTokens) }}</td>
+								<td class="py-1 pr-4 text-right">{{ formatNumber(provider.inputTokens + provider.outputTokens) }}</td>
+								<td class="py-1 text-right">{{ formatCost(provider.estimatedCost, metrics.totals.currency) }}</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<div class="mt-4 grid gap-4 xl:grid-cols-2">
 				<section class="rounded border border-slate-200 bg-white p-4">
 					<h2 class="text-sm font-semibold">Agents</h2>
 					<p v-if="metrics.agents.length === 0" class="mt-2 text-sm text-slate-500">No agent names reported.</p>

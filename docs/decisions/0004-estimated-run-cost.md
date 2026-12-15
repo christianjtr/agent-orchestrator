@@ -28,4 +28,4 @@ Decision 0003 left cost out because no pricing metadata existed. The next Phase 
 - [Decision 0003 — Run metrics semantics](0003-run-metrics-semantics.md) (cost portion superseded by this decision)
 - [Decision 0002 — Integration ownership and profiles](0002-integration-ownership-and-profiles.md)
 - [Architecture overview](../architecture/overview.md)
-- [Roadmap](../roadmap/roadmap.md)
+- [Roadmap](../roadmap/ROADMAP.md)

@@ -41,4 +41,4 @@ The runtime is a single Node.js + TypeScript process (ADR 0002) and the first pr
 - [ADR 0002 — Backend runtime, Phase 1 storage, and tenancy posture](0002-backend-runtime-and-phase-1-storage.md) (storage decision superseded)
 - [Decision 0002 — Integration ownership and profiles](../decisions/0002-integration-ownership-and-profiles.md)
 - [Architecture overview](../architecture/overview.md)
-- [Roadmap](../roadmap/roadmap.md)
+- [Roadmap](../roadmap/ROADMAP.md)

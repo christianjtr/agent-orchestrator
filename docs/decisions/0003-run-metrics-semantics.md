@@ -32,4 +32,4 @@ Aggregate semantics must be explicit so the console does not present inferred nu
 - [ADR 0003 — Durable storage with SQLite and Drizzle](../adr/0003-sqlite-durable-storage.md)
 - [Decision 0001 — Product scope and integration philosophy](0001-product-scope.md)
 - [Architecture overview](../architecture/overview.md)
-- [Roadmap](../roadmap/roadmap.md)
+- [Roadmap](../roadmap/ROADMAP.md)

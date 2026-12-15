@@ -202,6 +202,10 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - OTLP projection reads provider as reported from `gen_ai.provider.name`, falling back to `gen_ai.system`; missing stays `null` (never inferred from model name).
 - `GET /v1/runs/metrics` now returns `providers[]` usage aggregates (runs/errors/tokens/estimated cost from model pricing). Mock trace seeds `mock-provider`.
 
+### Provider usage UI (B2, 2026-12-15)
+
+- Metrics panel shows a "Providers (top)" table (provider, runs, error rate, input/output/total tokens, estimated cost) from the existing `providers[]` API. No new deps.
+
 
 ## Known constraints and open questions
 

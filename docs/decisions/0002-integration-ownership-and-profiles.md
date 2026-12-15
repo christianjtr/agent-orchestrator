@@ -35,4 +35,4 @@ The product boundary is observation: users run their agents and configure instru
 - [ADR 0001 — OTLP ingestion architecture](../adr/0001-otlp-ingestion-architecture.md)
 - [ADR 0003 — Durable storage with SQLite and Drizzle](../adr/0003-sqlite-durable-storage.md)
 - [Architecture overview](../architecture/overview.md)
-- [Roadmap](../roadmap/roadmap.md)
+- [Roadmap](../roadmap/ROADMAP.md)
