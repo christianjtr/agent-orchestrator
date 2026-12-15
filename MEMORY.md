@@ -190,6 +190,12 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - Added bucket aggregation test; no new deps.
 - Merged as PR #25 (`b68aac3`).
 
+### Frontend console refactor (2026-12-14)
+
+- Split `src/App.vue` into a shell plus `TracesPanel`, `MetricsPanel`, `IntegrationsPanel`, `composables/useConsole.ts`, and `utils/format.ts` (Vue 3 `<script setup>`, typed props/emits).
+- No functional change; no new dependencies.
+- Merged as PR #27 (`d285d96`).
+
 ## Known constraints and open questions
 
 - No deployment container is defined; containerization is deferred. The `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), the normalized run-push contract, bearer auth, SQLite storage through Drizzle, a query API, a run metrics endpoint with optional estimated cost and daily buckets, and a read-only versioned integration-profile catalog. Profile assignment, language splits, management UI, and end-to-end provider verification remain planned.
