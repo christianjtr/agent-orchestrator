@@ -46,6 +46,8 @@ export const runs = sqliteTable(
 		agentName: text("agent_name"),
 		/** `gen_ai.operation.name` for OTLP-derived runs; null for pushed runs. */
 		operationName: text("operation_name"),
+		/** Provider name as reported (`gen_ai.provider.name` / `gen_ai.system`); null when unknown. */
+		provider: text("provider"),
 		model: text("model"),
 		inputTokens: integer("input_tokens"),
 		outputTokens: integer("output_tokens"),

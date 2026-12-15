@@ -86,6 +86,7 @@ describe("GET /v1/runs/metrics", () => {
 				unpricedModels: [],
 			},
 			agents: [],
+			providers: [],
 			models: [],
 			tools: [],
 			buckets: [],
@@ -199,9 +200,9 @@ describe("GET /v1/runs/metrics", () => {
 		const app = makeServer({}, pricing);
 		const source = { workspaceId: "ws-1", projectId: "proj-1", dataSourceId: "ds-1" } as const;
 		app.traceStore.upsertRuns([
-			{ ...source, runId: "r1", traceId: null, agentName: "planner", model: "mock-model", inputTokens: 1000, outputTokens: 1000, statusCode: "0", statusMessage: null, startTimeUnixNano: "0", endTimeUnixNano: "1", receivedAt: "2026-12-10T10:00:00.000Z" },
-			{ ...source, runId: "r2", traceId: null, agentName: "planner", model: "mock-model", inputTokens: 1000, outputTokens: 1000, statusCode: "2", statusMessage: null, startTimeUnixNano: "0", endTimeUnixNano: "1", receivedAt: "2026-12-12T09:00:00.000Z" },
-			{ ...source, runId: "r3", traceId: null, agentName: "planner", model: "unknown", inputTokens: 10, outputTokens: 0, statusCode: "0", statusMessage: null, startTimeUnixNano: "0", endTimeUnixNano: "1", receivedAt: "2026-12-10T23:59:59.000Z" },
+			{ ...source, runId: "r1", traceId: null, agentName: "planner", provider: "acme", model: "mock-model", inputTokens: 1000, outputTokens: 1000, statusCode: "0", statusMessage: null, startTimeUnixNano: "0", endTimeUnixNano: "1", receivedAt: "2026-12-10T10:00:00.000Z" },
+			{ ...source, runId: "r2", traceId: null, agentName: "planner", provider: "acme", model: "mock-model", inputTokens: 1000, outputTokens: 1000, statusCode: "2", statusMessage: null, startTimeUnixNano: "0", endTimeUnixNano: "1", receivedAt: "2026-12-12T09:00:00.000Z" },
+			{ ...source, runId: "r3", traceId: null, agentName: "planner", provider: null, model: "unknown", inputTokens: 10, outputTokens: 0, statusCode: "0", statusMessage: null, startTimeUnixNano: "0", endTimeUnixNano: "1", receivedAt: "2026-12-10T23:59:59.000Z" },
 		]);
 
 		const body = await metrics(app, undefined, "?from=2026-12-10T00:00:00.000Z&to=2026-12-12T23:59:59.999Z");
@@ -209,6 +210,23 @@ describe("GET /v1/runs/metrics", () => {
 		expect(body.buckets).toEqual([
 			{ bucketStart: "2026-12-10T00:00:00.000Z", runs: 2, errors: 0, inputTokens: 1010, outputTokens: 1000, estimatedCost: null },
 			{ bucketStart: "2026-12-12T00:00:00.000Z", runs: 1, errors: 1, inputTokens: 1000, outputTokens: 1000, estimatedCost: 0.003 },
+		]);
+	});
+
+	it("groups usage by provider without inferring cost", async () => {
+		const pricing: PricingConfig = { version: 1, currency: "USD", models: { "mock-model": { inputPer1MTokens: 1, outputPer1MTokens: 2 } } };
+		const app = makeServer({}, pricing);
+		const source = { workspaceId: "ws-1", projectId: "proj-1", dataSourceId: "ds-1" } as const;
+		app.traceStore.upsertRuns([
+			{ ...source, runId: "p1", traceId: null, agentName: "planner", provider: "openai", model: "mock-model", inputTokens: 100, outputTokens: 50, statusCode: "0", statusMessage: null, startTimeUnixNano: "0", endTimeUnixNano: "1", receivedAt: "2026-12-12T10:00:00.000Z" },
+			{ ...source, runId: "p2", traceId: null, agentName: "planner", provider: "openai", model: "mock-model", inputTokens: 200, outputTokens: 50, statusCode: "2", statusMessage: null, startTimeUnixNano: "0", endTimeUnixNano: "1", receivedAt: "2026-12-12T10:01:00.000Z" },
+			{ ...source, runId: "p3", traceId: null, agentName: "planner", provider: null, model: "mock-model", inputTokens: 10, outputTokens: 5, statusCode: "0", statusMessage: null, startTimeUnixNano: "0", endTimeUnixNano: "1", receivedAt: "2026-12-12T10:02:00.000Z" },
+		]);
+
+		const body = await metrics(app);
+		expect(body.providers).toEqual([
+			{ key: "openai", runs: 2, errors: 1, inputTokens: 300, outputTokens: 100, estimatedCost: 0.0005 },
+			{ key: null, runs: 1, errors: 0, inputTokens: 10, outputTokens: 5, estimatedCost: 0.00002 },
 		]);
 	});
 });

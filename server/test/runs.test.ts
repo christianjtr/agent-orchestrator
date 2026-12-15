@@ -147,6 +147,7 @@ describe("POST /v1/runs", () => {
 			startTimeUnixNano: "1",
 			endTimeUnixNano: "2",
 			agentName: null,
+			provider: null,
 			model: null,
 			inputTokens: null,
 			outputTokens: null,

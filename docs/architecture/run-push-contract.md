@@ -16,6 +16,7 @@
     {
       "runId": "run-123",
       "agentName": "planner",
+      "provider": "openai",
       "model": "model-name",
       "inputTokens": 120,
       "outputTokens": 32,
@@ -33,7 +34,7 @@
 | --- | --- | --- |
 | `runId` | yes | Non-empty, up to 256 characters. Unique per data source; re-sending updates the run. |
 | `startTimeUnixNano`, `endTimeUnixNano` | yes | Decimal string or safe integer, Unix nanoseconds. |
-| `agentName`, `model`, `statusMessage` | no | Up to 512 characters; stored as null when absent. |
+| `agentName`, `provider`, `model`, `statusMessage` | no | Up to 512 characters; stored as null when absent. Provider is reported as-is (no model-name inference). |
 | `inputTokens`, `outputTokens` | no | Non-negative safe integer or decimal string; otherwise null. |
 | `statusCode` | no | Number or string, stored as text. |
 | `traceId` | no | Non-empty, up to 256 characters, for correlation with OTLP traces. |

@@ -23,6 +23,7 @@ const runPushRunSchema = z.object({
 	endTimeUnixNano: timestampSchema,
 	traceId: optionalBoundedString(MAX_ID_LENGTH),
 	agentName: optionalBoundedString(MAX_TEXT_LENGTH),
+	provider: optionalBoundedString(MAX_TEXT_LENGTH),
 	model: optionalBoundedString(MAX_TEXT_LENGTH),
 	inputTokens: optionalTokenCount,
 	outputTokens: optionalTokenCount,

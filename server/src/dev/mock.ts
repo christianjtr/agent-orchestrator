@@ -24,6 +24,7 @@ const SCENARIO: ScenarioSpan[] = [
 		attributes: [
 			stringAttribute("gen_ai.operation.name", "invoke_agent"),
 			stringAttribute("gen_ai.agent.name", "planner"),
+			stringAttribute("gen_ai.provider.name", "mock-provider"),
 			stringAttribute("gen_ai.request.model", "mock-model"),
 			intAttribute("gen_ai.usage.input_tokens", 120),
 			intAttribute("gen_ai.usage.output_tokens", 32),
@@ -38,6 +39,7 @@ const SCENARIO: ScenarioSpan[] = [
 		attributes: [
 			stringAttribute("gen_ai.operation.name", "invoke_agent"),
 			stringAttribute("gen_ai.agent.name", "researcher"),
+			stringAttribute("gen_ai.provider.name", "mock-provider"),
 			stringAttribute("gen_ai.request.model", "mock-model"),
 			intAttribute("gen_ai.usage.input_tokens", 64),
 			intAttribute("gen_ai.usage.output_tokens", 16),

@@ -53,6 +53,7 @@ export interface NormalizedRun extends TelemetrySource {
 	runId: string;
 	traceId: string | null;
 	agentName: string | null;
+	provider: string | null;
 	model: string | null;
 	inputTokens: number | null;
 	outputTokens: number | null;

@@ -15,6 +15,13 @@
       "when": 1796935552609,
       "tag": "0001_fresh_cardiac",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797336773013,
+      "tag": "0002_clammy_ghost_rider",
+      "breakpoints": true
     }
   ]
 }
