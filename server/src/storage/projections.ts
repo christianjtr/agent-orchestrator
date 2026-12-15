@@ -18,6 +18,7 @@ export function projectTelemetry(spans: NormalizedSpan[]): { runs: NewRunRow[]; 
 				source: "span",
 				agentName: stringAttribute(span.attributes, "gen_ai.agent.name"),
 				operationName: operation,
+				provider: stringAttribute(span.attributes, "gen_ai.provider.name") ?? stringAttribute(span.attributes, "gen_ai.system"),
 				model: stringAttribute(span.attributes, "gen_ai.request.model") ?? stringAttribute(span.attributes, "gen_ai.response.model"),
 				inputTokens: intAttribute(span.attributes, "gen_ai.usage.input_tokens"),
 				outputTokens: intAttribute(span.attributes, "gen_ai.usage.output_tokens"),

@@ -67,6 +67,7 @@ export interface MetricsSummary {
 	window: MetricsWindow;
 	totals: RunMetrics & CostSummary;
 	agents: RunGroupMetricsWithCost[];
+	providers: RunGroupMetricsWithCost[];
 	models: RunGroupMetricsWithCost[];
 	tools: ToolGroupMetrics[];
 	buckets: MetricsBucket[];
@@ -156,6 +157,7 @@ export class TraceStore {
 					set: {
 						traceId: sql`excluded.trace_id`,
 						agentName: sql`excluded.agent_name`,
+						provider: sql`excluded.provider`,
 						model: sql`excluded.model`,
 						inputTokens: sql`excluded.input_tokens`,
 						outputTokens: sql`excluded.output_tokens`,
@@ -244,6 +246,12 @@ export class TraceStore {
 			.where(runWhere)
 			.groupBy(runsTable.agentName, runsTable.model)
 			.all();
+		const providerRows = db
+			.select({ key: runsTable.provider, model: runsTable.model, ...runAggregates })
+			.from(runsTable)
+			.where(runWhere)
+			.groupBy(runsTable.provider, runsTable.model)
+			.all();
 		const models = db.select({ key: runsTable.model, ...runAggregates }).from(runsTable).where(runWhere).groupBy(runsTable.model).all();
 		const tools = db
 			.select({ key: toolCallsTable.toolName, ...toolAggregates })
@@ -273,6 +281,7 @@ export class TraceStore {
 			window,
 			totals: { ...toRunMetrics(totals), ...sumCosts(modelMetrics, pricing, unpricedModels) },
 			agents: rollupAgentCosts(agentRows, pricing),
+			providers: rollupProviderCosts(providerRows, pricing),
 			models: modelMetrics,
 			tools: tools
 				.map((row) => ({ key: row.key, calls: row.calls, errors: row.errors ?? 0 }))
@@ -433,6 +442,43 @@ function rollupAgentCosts(
 	const groups = new Map<string | null, RunGroupMetricsWithCost & { hasUnpricedUsage: boolean }>();
 	for (const row of rows) {
 		const key = row.agentName;
+		const current = groups.get(key) ?? { key, runs: 0, errors: 0, inputTokens: 0, outputTokens: 0, estimatedCost: pricing ? 0 : null, hasUnpricedUsage: false };
+		current.runs += row.runs;
+		current.errors += row.errors ?? 0;
+		current.inputTokens += row.inputTokens ?? 0;
+		current.outputTokens += row.outputTokens ?? 0;
+		const { estimatedCost } = estimateCost(row.model, row.inputTokens ?? 0, row.outputTokens ?? 0, pricing);
+		if (pricing) {
+			const hasUsage = (row.inputTokens ?? 0) > 0 || (row.outputTokens ?? 0) > 0;
+			const missingPrice = estimatedCost === null && (row.model === null ? hasUsage : true);
+			if (missingPrice) {
+				current.hasUnpricedUsage = true;
+				current.estimatedCost = null;
+			} else if (!current.hasUnpricedUsage) {
+				current.estimatedCost = (current.estimatedCost ?? 0) + (estimatedCost ?? 0);
+			}
+		}
+		groups.set(key, current);
+	}
+	return [...groups.values()]
+		.map((row) => ({
+			key: row.key,
+			runs: row.runs,
+			errors: row.errors,
+			inputTokens: row.inputTokens,
+			outputTokens: row.outputTokens,
+			estimatedCost: row.hasUnpricedUsage || row.estimatedCost === null ? null : roundCost(row.estimatedCost),
+		}))
+		.sort(compareRunGroups);
+}
+
+function rollupProviderCosts(
+	rows: Array<{ key: string | null; model: string | null; runs: number; errors: number | null; inputTokens: number | null; outputTokens: number | null }>,
+	pricing: PricingConfig | null,
+): RunGroupMetricsWithCost[] {
+	const groups = new Map<string | null, RunGroupMetricsWithCost & { hasUnpricedUsage: boolean }>();
+	for (const row of rows) {
+		const key = row.key;
 		const current = groups.get(key) ?? { key, runs: 0, errors: 0, inputTokens: 0, outputTokens: 0, estimatedCost: pricing ? 0 : null, hasUnpricedUsage: false };
 		current.runs += row.runs;
 		current.errors += row.errors ?? 0;

@@ -127,6 +127,7 @@ export interface MetricsSummary {
 	window: MetricsWindow;
 	totals: RunMetrics & CostSummary;
 	agents: RunGroupMetricsWithCost[];
+	providers: RunGroupMetricsWithCost[];
 	models: RunGroupMetricsWithCost[];
 	tools: ToolGroupMetrics[];
 	buckets: MetricsBucket[];

@@ -3,20 +3,21 @@
 ## 1. Current Context
 
 - **Milestone:** Phase 1 complete; Phase 2 in progress.
-- **Active branch:** `main` (synced with `origin/main`, `baa3d0f`).
-- **Current task:** None in progress; docs synced after PR #27 merge.
-- **Status:** Clean baseline ready for next Phase 2 slice.
+- **Active branch:** `feat/metrics/provider-usage` (from `origin/main`).
+- **Current task:** B1 provider/model usage (backend) implemented; pending user review/commit approval.
+- **Status:** Working tree has B1 changes (uncommitted).
 
 ## 2. Completed Work
 
-- Merged PR #20–#26 through slice 1b.2 (metrics aggregates, cost estimate, time window, daily buckets) on `main`.
-- Merged PR #27 (`refactor/frontend/component-split`, `d285d96`): split console frontend into `App.vue` shell + `TracesPanel`/`MetricsPanel`/`IntegrationsPanel` + `useConsole` composable + `utils/format`; no functional change.
+- Merged PR #20–#27 through slice 1b.2 and frontend refactor on `main` (synced through PR #28 docs sync).
+- B1 (this branch, pending review): added nullable `provider` to runs (schema+migration), projected from `gen_ai.provider.name` / `gen_ai.system` (no inference), accepted optional `provider` in `POST /v1/runs`, added `providers[]` aggregates to `GET /v1/runs/metrics`, updated mock/docs/tests.
 
 ## 3. Remaining Work
 
 ### Required next steps
 
-- **2a (next, read-only):** register Data Sources in SQLite (seeded from current config), expose `GET /v1/data-sources` (same auth posture), show a Data Sources section in Integrations. No secrets/CRUD.
+- **B2 (next):** Metrics UI “Providers (top)” section (runs/errors/tokens/total/cost) using existing `providers[]` API; no new deps.
+- **2a:** register Data Sources in SQLite (seeded from current config), expose `GET /v1/data-sources` (same auth posture), show a Data Sources section in Integrations. No secrets/CRUD.
 - **2b:** Data Source CRUD + scoped credential lifecycle (generate/rotate/revoke; never log or return full secret).
 - **2c:** profile assignment + generic OTLP setup wizard (connectivity + valid-telemetry check).
 
@@ -28,20 +29,18 @@
 
 ## 4. Blockers and Dependencies
 
-- None. New implementation work requires scope/plan approval before editing code.
+- None. Commit/push needs explicit user approval after review.
 
 ## 5. Validation Status
 
-- Last recorded validation (PR #27 branch): `pnpm test --run` (11 files / 60 tests), `pnpm server:typecheck`, `pnpm build`, `pnpm lint`, `pnpm lint:css` passed.
-- Last recorded server validation (PR #25 branch): `pnpm server:test` (10 files / 55 tests), `pnpm lint:server` passed.
-- No local validation rerun in this docs-only sync.
+- B1 (this branch): `pnpm server:typecheck`, `pnpm lint:server`, `pnpm server:test` (10 files / 56 tests), `pnpm test --run` (11 files / 61 tests), `pnpm build`, `pnpm lint`, `pnpm lint:css` passed.
 
 ## 6. Git Status
 
-- **Branch:** `main` (or docs sync branch when this file is committed).
-- **Uncommitted changes:** none expected before this docs sync.
+- **Branch:** `feat/metrics/provider-usage` (tracking `origin/main`).
+- **Uncommitted changes:** B1 provider usage changes + drizzle migration (see review summary).
 - **Stash:** none.
 
 ## 7. Recommended Next Action
 
-Propose and approve slice 2a scope (read-only Data Sources: SQLite record + `GET /v1/data-sources` + console section), then implement on a `feat/...` branch.
+Review B1 diff/validation; if approved, commit. Then implement B2 (Metrics UI providers top) on a follow-up branch.

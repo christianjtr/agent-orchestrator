@@ -65,9 +65,9 @@ describe("SQLite trace store", () => {
 		server = buildServer(config);
 		await ingest(server, "projection");
 
-		expect(server.traceStore.runs.map((run) => ({ agentName: run.agentName, operation: run.operationName, model: run.model, input: run.inputTokens, output: run.outputTokens }))).toEqual([
-			{ agentName: "planner", operation: "invoke_agent", model: "mock-model", input: 120, output: 32 },
-			{ agentName: "researcher", operation: "invoke_agent", model: "mock-model", input: 64, output: 16 },
+		expect(server.traceStore.runs.map((run) => ({ agentName: run.agentName, operation: run.operationName, provider: run.provider, model: run.model, input: run.inputTokens, output: run.outputTokens }))).toEqual([
+			{ agentName: "planner", operation: "invoke_agent", provider: "mock-provider", model: "mock-model", input: 120, output: 32 },
+			{ agentName: "researcher", operation: "invoke_agent", provider: "mock-provider", model: "mock-model", input: 64, output: 16 },
 		]);
 		expect(server.traceStore.toolCalls.map((call) => call.toolName)).toEqual(["search"]);
 	});

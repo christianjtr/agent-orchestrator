@@ -196,6 +196,13 @@ Installs exit cleanly: `allowBuilds` in `pnpm-workspace.yaml` permits the `esbui
 - No functional change; no new dependencies.
 - Merged as PR #27 (`d285d96`).
 
+### Provider usage metrics (B1, 2026-12-15)
+
+- Added nullable `provider` to `runs` (Drizzle migration) and to the normalized run-push contract (`POST /v1/runs`).
+- OTLP projection reads provider as reported from `gen_ai.provider.name`, falling back to `gen_ai.system`; missing stays `null` (never inferred from model name).
+- `GET /v1/runs/metrics` now returns `providers[]` usage aggregates (runs/errors/tokens/estimated cost from model pricing). Mock trace seeds `mock-provider`.
+
+
 ## Known constraints and open questions
 
 - No deployment container is defined; containerization is deferred. The `server/` adds OTLP ingestion (HTTP JSON/protobuf and gRPC protobuf), the normalized run-push contract, bearer auth, SQLite storage through Drizzle, a query API, a run metrics endpoint with optional estimated cost and daily buckets, and a read-only versioned integration-profile catalog. Profile assignment, language splits, management UI, and end-to-end provider verification remain planned.
