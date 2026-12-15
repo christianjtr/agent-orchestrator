@@ -53,8 +53,8 @@ The target architecture and Phase 1 decisions are recorded in `docs/architecture
 
 ## Documentation and decisions
 
-- Read this file, `memory.md`, `HANDOFF.md`, relevant ADRs, and product decisions before implementation.
-- Keep `memory.md` concise and update it after meaningful project-level decisions or milestones.
+- Read this file, `MEMORY.md`, `HANDOFF.md`, relevant ADRs, and product decisions before implementation.
+- Keep `MEMORY.md` concise and update it after meaningful project-level decisions or milestones.
 - Maintain `HANDOFF.md` at the end of meaningful tasks, before pausing, and when blockers or plans change.
 - Use numbered ADRs for cross-cutting technical decisions. Accepted ADRs are not silently rewritten; supersede them with a new record.
 - Use `docs/decisions/` for product scope, terminology, UX, and feature behavior.
